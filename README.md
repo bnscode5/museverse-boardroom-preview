@@ -1,27 +1,22 @@
-# MUSEVERSE — Boardroom Preview
+# MUSEVERSE Movement System v2
 
-## Layout basis
-This preview uses the exact MUSEVERSE office layout image supplied by the user in this conversation.
-- `assets/layout-source-original.png`: original uploaded image (1536 × 865).
-- `assets/museverse-stage.png`: stage-sized background (1376 × 768), fitted with a minimal vertical crop to preserve isometric proportions.
+Proyek baru untuk menguji satu master model karakter pada lima peran. Tidak mengambil sprite jalan dari HTML lama.
 
-The room architecture and existing furniture are treated as a fixed background. The Boardroom prototype is layered only over the open central floor.
+## Isi
+- `index.html`: panggung responsif, animasi berjalan diagonal, role config, tombol jeda dan debug jalur.
+- `assets/environment/office-layout.webp`: layout bersih yang diberikan pengguna.
+- `assets/characters/walk/`: empat strip sprite arah baru, masing-masing 4 frame, WebP transparan.
 
-## Run locally
-Open `index.html` in a modern browser. No build step or external dependency is required.
+## Aturan gerak
+- Gerak mengikuti dua sumbu lantai dengan rasio dy = ±0.5 dx.
+- Direktur: 90 px/detik.
+- Staf: 34 px/detik.
+- Frame berganti setiap 16 px.
+- Sprite sheet saat ini berisi 4 frame per arah; tidak dibuat-buat menjadi 8 frame.
+- Semua peran memakai model karakter yang sama.
 
-## Deploy to Vercel Preview
-Import this folder/repository into Vercel as a static site:
-- Framework Preset: Other
-- Build Command: leave empty
-- Output Directory: `.`
-- Install Command: leave empty
+## Jalankan
+Buka `index.html` langsung atau deploy folder ini sebagai static site (Vercel preset Other).
 
-`vercel.json` contains static-site routing settings.
-
-## Important prototype notes
-- This is a visual/layout prototype, not a production-ready character seating system.
-- Chair components are separate image files, but their transparent edges, pivots, relative scale, and occlusion still need visual QA.
-- The NW chair pieces currently use mirrored SE source art as a temporary orientation placeholder.
-- Verify the actual browser render before approving the six-seat arrangement.
-- `preview/layout-reference.png` is the source layout reference, not a screenshot of the HTML render.
+## Catatan
+Koordinat patroli adalah kalibrasi awal pada gambar layout 1536x865. Gunakan tombol **Tampilkan jalur** untuk menilai lintasan. Prototipe ini belum memiliki collision/navigation otomatis; rute disusun manual agar tidak melewati furnitur.

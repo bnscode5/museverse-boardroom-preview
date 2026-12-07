@@ -1,271 +1,84 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MUSEVERSE — Boardroom Modular Preview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>MUSEVERSE — Movement System v2</title>
 <style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: #17102b; color: #fff;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    display: flex; flex-direction: column; align-items: center;
-    min-height: 100vh; padding: 12px;
-  }
-  .stage {
-    position: relative;
-    width: min(100%, 1376px);
-    aspect-ratio: 1376 / 768;
-    overflow: hidden;
-    border-radius: 12px;
-    box-shadow: 0 8px 40px rgba(0,0,0,.55);
-    background: #fff;
-  }
-  .bg {
-    position: absolute; inset: 0; z-index: 0;
-    background: url("assets/museverse-stage.png") center / 100% 100% no-repeat;
-  }
-  /* Sprite duduk/jalan: 8 frame sebaris, background-size 800% */
-  .sprite {
-    position: absolute;
-    background-repeat: no-repeat;
-    background-size: 800% 100%;
-    background-position-x: 0;
-    transform: translate(-50%, -100%);
-    image-rendering: auto;
-  }
-  .sitter-far  { z-index: 2; }
-  .sitter-near { z-index: 4; }
-  .walker { z-index: 4; }
-  /* Meja Boardroom krem-ungu: skala uji di atas karpet tengah. */
-  .table-layer {
-    position: absolute; z-index: 3;
-    left: 43.6%; top: 38.3%; width: 21.8%; aspect-ratio: 1278 / 817;
-    background: url("assets/boardroom-table.png") center / 100% 100% no-repeat;
-  }
-  /* Kursi modular: tiap komponen merupakan PNG individual. */
-  .modular-seat {
-    position: absolute; width: 8.5%; height: 14%;
-    transform: translate(-50%, -100%); pointer-events: none;
-  }
-  .modular-seat .part { position: absolute; display: block; object-fit: fill; }
-  .modular-seat .base { width:65%; height:44%; left:50%; bottom:0; transform:translateX(-50%); z-index:0; }
-  .modular-seat .back { width:62%; height:58%; left:50%; bottom:20%; transform:translateX(-50%); z-index:1; }
-  .modular-seat .seat { width:60%; height:40%; left:50%; bottom:18%; transform:translateX(-50%); z-index:2; }
-  .modular-seat .person {
-    position:absolute; left:50%; bottom:0; width:46%; height:70%; transform:translateX(-50%);
-    z-index:3; background-repeat:no-repeat; background-size:400% 100%; background-position:0 0;
-  }
-  .modular-seat.far { z-index:2; }
-  .modular-seat.near { z-index:4; }
-  .label {
-    position: absolute; z-index: 5;
-    transform: translate(-50%, -50%);
-    background: rgba(42, 14, 97, .82);
-    color: #f3e8ff; font-size: clamp(10px, 1.4vw, 15px); font-weight: 600;
-    padding: .25em .7em; border-radius: 999px; white-space: nowrap;
-    border: 1px solid rgba(255,255,255,.35);
-    pointer-events: none;
-  }
-  .title {
-    position: absolute; z-index: 5; left: 12px; top: 10px;
-    background: rgba(42, 14, 97, .85); color: #fff;
-    font-size: clamp(12px, 1.6vw, 17px); font-weight: 700; letter-spacing: .04em;
-    padding: .35em .8em; border-radius: 8px;
-    border: 1px solid rgba(255,255,255,.35);
-  }
-  .note {
-    margin-top: 10px; font-size: 13px; color: #c9b8e8; text-align: center;
-    max-width: 900px; line-height: 1.5;
-  }
+:root{color-scheme:dark;--panel:#211638;--line:#72559c;--accent:#c9a8ff}
+*{box-sizing:border-box}body{margin:0;background:#130d20;color:#f6efff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.app{width:min(100vw,1600px);margin:0 auto;padding:12px}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;background:#211638;border:1px solid #543b78;border-radius:12px}
+.brand{font-weight:800;letter-spacing:.04em;margin-right:auto}.badge{font-size:12px;color:#e4d4ff;background:#3b2857;padding:5px 9px;border-radius:99px}
+button{border:1px solid #8062a9;background:#392552;color:#fff;border-radius:8px;padding:8px 12px;font-weight:650}button:active{transform:translateY(1px)}
+.stage-wrap{position:relative;width:100%;border:1px solid #624883;border-radius:12px;overflow:hidden;background:#26183b;box-shadow:0 12px 40px #0008}
+.stage{position:relative;width:100%;aspect-ratio:1536/865;overflow:hidden;background:#ead8ff}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none;pointer-events:none}
+.walker{position:absolute;width:6.65%;height:auto;aspect-ratio:543/724;transform:translate(-50%,-100%);background-repeat:no-repeat;background-size:400% 100%;image-rendering:auto;pointer-events:none;will-change:left,top,background-position;filter:drop-shadow(0 2px 2px #2a164533)}
+.name{position:absolute;left:50%;top:-8px;transform:translate(-50%,-100%);white-space:nowrap;padding:3px 7px;border-radius:6px;background:#34214fd9;color:white;font-size:clamp(8px,.8vw,12px);font-weight:700;opacity:.88}
+.debug .walker{outline:1px dashed #ffdc66}.debug .pathline{display:block}.pathline{display:none;position:absolute;height:2px;background:#fff7;transform-origin:0 50%;pointer-events:none}
+.hint{font-size:12px;color:#d6c5ec;line-height:1.5;margin:9px 2px 0}.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.legend span{font-size:11px;background:#302044;padding:5px 8px;border-radius:7px;color:#e6d8f7}
+@media(max-width:600px){.app{padding:6px}.toolbar{gap:6px;padding:8px}.brand{width:100%}.walker{width:7.4%}}
 </style>
 </head>
 <body>
-<div class="stage" id="stage">
-  <div class="bg"></div>
-
-  <!-- Formasi Boardroom modular: sisi jauh SE dan sisi dekat NW. -->
-
-
-<div class="modular-seat far se" data-seat-frame="0" style="left:47.2%;top:54.7%">
-    <img class="part base" src="assets/chair-base_SE.png" alt="">
-    <img class="part back" src="assets/chair-back_SE.png" alt="">
-    <img class="part seat" src="assets/chair-seat_SE.png" alt="">
-    <div class="person" style="background-image:url('assets/character-idle_SE.png')"></div>
-  </div>
-  <div class="modular-seat far se" data-seat-frame="1" style="left:54.5%;top:48.8%">
-    <img class="part base" src="assets/chair-base_SE.png" alt="">
-    <img class="part back" src="assets/chair-back_SE.png" alt="">
-    <img class="part seat" src="assets/chair-seat_SE.png" alt="">
-    <div class="person" style="background-image:url('assets/character-idle_SE.png')"></div>
-  </div>
-  <div class="modular-seat far se" data-seat-frame="2" style="left:61.8%;top:43.0%">
-    <img class="part base" src="assets/chair-base_SE.png" alt="">
-    <img class="part back" src="assets/chair-back_SE.png" alt="">
-    <img class="part seat" src="assets/chair-seat_SE.png" alt="">
-    <div class="person" style="background-image:url('assets/character-idle_SE.png')"></div>
-  </div>
-
-  <div class="table-layer"></div>
-
-  <div class="modular-seat near nw" data-seat-frame="0" style="left:50.1%;top:59.9%">
-    <img class="part base" src="assets/chair-base_NW.png" alt="">
-    <img class="part back" src="assets/chair-back_NW.png" alt="">
-    <img class="part seat" src="assets/chair-seat_NW.png" alt="">
-    <div class="person" style="background-image:url('assets/character-idle_NW.png')"></div>
-  </div>
-  <div class="modular-seat near nw" data-seat-frame="1" style="left:57.4%;top:54.0%">
-    <img class="part base" src="assets/chair-base_NW.png" alt="">
-    <img class="part back" src="assets/chair-back_NW.png" alt="">
-    <img class="part seat" src="assets/chair-seat_NW.png" alt="">
-    <div class="person" style="background-image:url('assets/character-idle_NW.png')"></div>
-  </div>
-  <div class="modular-seat near nw" data-seat-frame="2" style="left:64.7%;top:48.2%">
-    <img class="part base" src="assets/chair-base_NW.png" alt="">
-    <img class="part back" src="assets/chair-back_NW.png" alt="">
-    <img class="part seat" src="assets/chair-seat_NW.png" alt="">
-    <div class="person" style="background-image:url('assets/character-idle_NW.png')"></div>
-  </div>
-
-
-<!-- Pejalan suasana: posisi awal dipertahankan; jalur patroli diagonal pendek di lantai. -->
-  <div class="sprite walker ambient-walker" data-walker="ambient-1"
-       style="left:71.22%; top:85.29%; height:9.77%; aspect-ratio:265/434;
-              background-image:url('assets/jalan-se.webp')"></div>
-  <div class="sprite walker ambient-walker" data-walker="ambient-2"
-       style="left:31.25%; top:83.98%; height:9.77%; aspect-ratio:255/434;
-              background-image:url('assets/jalan-sw.webp')"></div>
-  <div class="sprite walker ambient-walker" data-walker="ambient-3"
-       style="left:68.31%; top:44.92%; height:9.77%; aspect-ratio:236/434;
-              background-image:url('assets/jalan-ne.webp')"></div>
-  <div class="sprite walker ambient-walker" data-walker="ambient-4"
-       style="left:13.08%; top:72.27%; height:9.77%; aspect-ratio:232/434;
-              background-image:url('assets/jalan-nw.webp')"></div>
-
-  <!-- Direktur: patroli diagonal lorong depan, sejajar sumbu keramik. -->
-  <div class="sprite walker" id="walker"
-       style="left:42.88%; top:87.24%; height:9.5%; aspect-ratio:236/434;
-              background-image:url('assets/jalan-ne.webp')"></div>
-
-  <div class="title">MUSEVERSE — Boardroom Modular Preview</div>
-  <div class="label" style="left:76%;  top:91%;">Kantor Utama</div>
-  <div class="label" style="left:52%;  top:30%;">Ruang Rapat</div>
-  <div class="label" style="left:88%;  top:52%;">Ruang Direktur</div>
-  <div class="label" style="left:88%;  top:12%;">Pantry</div>
-  <div class="label" style="left:29%;  top:73%;">Ruang Olahraga</div>
-  <div class="label" style="left:11%;  top:40%;">Ruang Bermain</div>
+<div class="app">
+ <div class="toolbar">
+  <div class="brand">MUSEVERSE <span style="color:#c6a2ff">/ MOVEMENT v2</span></div>
+  <span class="badge">1 master model · 5 roles · 4 diagonal directions</span>
+  <button id="pause">Jeda</button><button id="debug">Tampilkan jalur</button>
+ </div>
+ <div class="stage-wrap"><div class="stage" id="stage">
+  <img class="bg" src="assets/environment/office-layout.webp" alt="Layout kantor MUSEVERSE">
+ </div></div>
+ <div class="legend">
+  <span>Direktur — koridor tengah</span><span>Staf studio — studio video</span><span>Staf gym — area olahraga</span><span>Staf pantry — pantry</span><span>Staf kantor — workstation</span>
+ </div>
+ <p class="hint">Prototipe gerak diagonal. Semua peran memakai model karakter yang sama; yang berbeda hanya jalur, kecepatan, dan perannya. Garis debug menunjukkan lintasan patroli. Posisi masih tahap kalibrasi visual pada layout bersih.</p>
 </div>
-<p class="note">Boardroom modular MUSEVERSE — layout v5 asli dipertahankan, meja krem-ungu dan enam karakter duduk ditambahkan. Sisi jauh: 3 karakter SE; sisi dekat: 3 karakter NW. Kursi disusun dari tiga PNG terpisah. Komponen NW masih dicerminkan dari aset SE untuk uji komposisi; aset NW khusus menyusul. Animasi patroli empat pejalan suasana dan Direktur tetap mengikuti jalur diagonal pada panggung v5.</p>
-
 <script>
-(function () {
-  function setFrame(el, frame) {
-    var w = el.offsetWidth;
-    if (!w) return;
-    el.style.backgroundPositionX = (-frame * w) + 'px';
-  }
-
-  /* --- Karakter duduk: strip Idle 4 frame, kursi tetap statis --- */
-  var seaters = Array.from(document.querySelectorAll('.modular-seat .person'));
-  var idleFrame = 0;
-  function renderSeaters() {
-    seaters.forEach(function(el, i) {
-      var frame = (idleFrame + (i % 4)) % 4;
-      el.style.backgroundPositionX = (frame * 100 / 3) + '%';
-    });
-  }
-  renderSeaters();
-  setInterval(function() {
-    idleFrame = (idleFrame + 1) % 4;
-    renderSeaters();
-  }, 900);
-
-  /* --- Sistem jalan diagonal: sumbu lantai dimetrik 2:1 --- */
-  var WALK_FRAME_PX = 16;
-  var DIRECTOR_SPEED = 90;
-  var AMBIENT_SPEED = 34;
-
-  var STRIPS = {
-    se: { url: "assets/jalan-se.webp", cell: 265 },
-    sw: { url: "assets/jalan-sw.webp", cell: 255 },
-    ne: { url: "assets/jalan-ne.webp", cell: 236 },
-    nw: { url: "assets/jalan-nw.webp", cell: 232 }
-  };
-
-  function setStrip(el, dir) {
-    var strip = STRIPS[dir];
-    el.style.backgroundImage = "url('" + strip.url + "')";
-    el.style.aspectRatio = strip.cell + "/434";
-    el.dataset.direction = dir;
-  }
-
-  function makeWalker(el, cfg) {
-    var points = cfg.points, dirs = cfg.dirs;
-    var x = points[0].x, y = points[0].y;
-    var forward = true, frameDistance = 0, frame = 0, last = null;
-    var speed = cfg.speed;
-
-    function applyDirection() {
-      setStrip(el, dirs[0][forward ? 0 : 1]);
-    }
-    function place() {
-      el.style.left = (x / 1376 * 100) + "%";
-      el.style.top = (y / 768 * 100) + "%";
-      setFrame(el, frame);
-    }
-    applyDirection();
-    place();
-
-    function tick(now) {
-      if (last === null) last = now;
-      var remaining = speed * Math.min(100, now - last) / 1000;
-      last = now;
-
-      var a = points[forward ? 0 : 1];
-      var b = points[forward ? 1 : 0];
-      var dx = b.x - x, dy = b.y - y;
-      var dist = Math.hypot(dx, dy);
-      var travel = Math.min(remaining, dist);
-
-      if (dist > 0.001) {
-        x += dx / dist * travel;
-        y += dy / dist * travel;
-        frameDistance += travel;
-        while (frameDistance >= WALK_FRAME_PX) {
-          frameDistance -= WALK_FRAME_PX;
-          frame = (frame + 1) % 8;
-        }
-      }
-      if (travel >= dist - 0.001) {
-        x = b.x; y = b.y;
-        forward = !forward;
-        applyDirection();
-      }
-      place();
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }
-
-  // Direktur: kanan-atas (NE), lalu kiri-bawah (SW), kemiringan -0,5.
-  makeWalker(document.getElementById('walker'), {
-    points: [{x:590, y:670}, {x:1010, y:460}],
-    dirs: [['ne', 'sw']],
-    speed: DIRECTOR_SPEED
-  });
-
-  // Patroli pendek bolak-balik pada sumbu keramik di area masing-masing.
-  var ambientConfigs = [
-    { id:'ambient-1', points:[{x:980,y:655},{x:1020,y:675}], dirs:[['se','nw']] },
-    { id:'ambient-2', points:[{x:430,y:645},{x:390,y:665}], dirs:[['sw','ne']] },
-    { id:'ambient-3', points:[{x:940,y:345},{x:980,y:325}], dirs:[['ne','sw']] },
-    { id:'ambient-4', points:[{x:180,y:555},{x:140,y:535}], dirs:[['nw','se']] }
-  ];
-  ambientConfigs.forEach(function(cfg) {
-    var el = document.querySelector('[data-walker="' + cfg.id + '"]');
-    if (el) makeWalker(el, { points:cfg.points, dirs:cfg.dirs, speed:AMBIENT_SPEED });
-  });
-})();
+const STAGE={w:1536,h:865};
+const WALK={speedDirector:90,speedStaff:34,frameDistance:16,frames:4};
+const SPRITES={
+ SE:'assets/characters/walk/walk-SE.webp',
+ SW:'assets/characters/walk/walk-SW.webp',
+ NE:'assets/characters/walk/walk-NE.webp',
+ NW:'assets/characters/walk/walk-NW.webp'
+};
+// Jalur dibuat pada lantai yang terlihat dapat dilalui. Kemiringan setiap segmen ±0,5.
+const ROLES=[
+ {id:'director',label:'Direktur',speed:WALK.speedDirector,points:[{x:625,y:495},{x:925,y:345}]},
+ {id:'studio',label:'Staf Studio',speed:WALK.speedStaff,points:[{x:470,y:350},{x:530,y:380}]},
+ {id:'gym',label:'Staf Gym',speed:WALK.speedStaff,points:[{x:220,y:720},{x:280,y:750}]},
+ {id:'pantry',label:'Staf Pantry',speed:WALK.speedStaff,points:[{x:900,y:330},{x:960,y:300}]},
+ {id:'office',label:'Staf Kantor',speed:WALK.speedStaff,points:[{x:1100,y:760},{x:1160,y:790}]}
+];
+const stage=document.getElementById('stage');
+function directionFor(a,b){const dx=b.x-a.x,dy=b.y-a.y;return dx*dy>=0?(dx>=0?'SE':'NW'):(dx>=0?'NE':'SW')}
+function opposite(d){return ({SE:'NW',NW:'SE',NE:'SW',SW:'NE'})[d]}
+function createWalker(cfg){
+ const el=document.createElement('div');el.className='walker';el.dataset.role=cfg.id;
+ const tag=document.createElement('span');tag.className='name';tag.textContent=cfg.label;el.appendChild(tag);
+ stage.appendChild(el);
+ const a=cfg.points[0],b=cfg.points[1];
+ const forwardDir=directionFor(a,b),backDir=opposite(forwardDir);
+ let x=a.x,y=a.y,forward=true,frame=0,distSinceFrame=0,last=0;
+ const line=document.createElement('i');line.className='pathline';
+ const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);line.style.left=(a.x/STAGE.w*100)+'%';line.style.top=(a.y/STAGE.h*100)+'%';line.style.width=(len/STAGE.w*100)+'%';line.style.transform=`rotate(${Math.atan2(dy,dx)}rad)`;stage.appendChild(line);
+ function setDir(d){el.style.backgroundImage=`url('${SPRITES[d]}')`;el.dataset.direction=d;}
+ function setFrame(){el.style.backgroundPosition=((frame/(WALK.frames-1))*100)+'% 0';}
+ function place(){el.style.left=(x/STAGE.w*100)+'%';el.style.top=(y/STAGE.h*100)+'%';el.style.zIndex=String(Math.round(y)+10);setFrame();}
+ setDir(forwardDir);place();
+ function tick(now){if(!last)last=now;const dt=Math.min(80,now-last)/1000;last=now;
+  const target=forward?b:a,dx=target.x-x,dy=target.y-y,d=Math.hypot(dx,dy),step=Math.min(d,cfg.speed*dt);
+  if(d>0.001){x+=dx/d*step;y+=dy/d*step;distSinceFrame+=step;while(distSinceFrame>=WALK.frameDistance){distSinceFrame-=WALK.frameDistance;frame=(frame+1)%WALK.frames;}}
+  if(step>=d-0.001){x=target.x;y=target.y;forward=!forward;setDir(forward?forwardDir:backDir);}
+  place();if(!paused)requestAnimationFrame(tick);
+ }
+ cfg.restart=()=>{last=0;requestAnimationFrame(tick)};requestAnimationFrame(tick);return cfg;
+}
+let paused=false,walkers=ROLES.map(createWalker);
+document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.textContent=paused?'Lanjut':'Jeda';if(!paused)walkers.forEach(w=>w.restart())});
+document.getElementById('debug').addEventListener('click',()=>stage.classList.toggle('debug'));
 </script>
-</body>
-</html>
+</body></html>
