@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EDENIA — Arsip Para Ilmuwan</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#3b1d7a,#150a30 70%);color:#ffe9a8;font-family:Verdana,Arial,sans-serif;text-align:center}
+h1{font-style:italic;letter-spacing:4px;margin:0 0 8px}p{color:#e9dcff;font-style:italic}</style></head>
+<body><div><h1>EDENIA</h1><p>Arsip Para Ilmuwan — menyiapkan aset…</p></div>
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(async reg=>{
+    if(navigator.serviceWorker.controller){location.replace('game.html');return}
+    await navigator.serviceWorker.ready;
+    if(navigator.serviceWorker.controller){location.replace('game.html');return}
+    navigator.serviceWorker.addEventListener('controllerchange',()=>location.replace('game.html'));
+    setTimeout(()=>{if(navigator.serviceWorker.controller)location.replace('game.html')},3000);
+  }).catch(e=>{document.querySelector('p').textContent='Gagal menyiapkan aset: '+e.message});
+}else{document.querySelector('p').textContent='Browser ini tidak mendukung service worker.'}
+</script></body></html>

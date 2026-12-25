@@ -1,0 +1,1816 @@
+<!doctype html><html lang="id"><head><script>if('serviceWorker' in navigator&&!navigator.serviceWorker.controller){location.replace('./')}</script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>EDENIA — Arsip Para Ilmuwan</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0716;color:#fff;
+font-family:"Trebuchet MS","Segoe UI",Verdana,Arial,sans-serif}
+#wrap{position:fixed;inset:0;background:radial-gradient(120% 120% at 50% 40%,#241243 0%,#0b0716 72%)}
+#stage{position:absolute;left:50%;top:50%;width:854px;height:480px;transform:translate(-50%,-50%);transform-origin:center center;overflow:hidden;box-shadow:0 0 0 2px rgba(232,181,88,.35),0 18px 50px rgba(0,0,0,.65)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;z-index:10;background-repeat:no-repeat;background-size:100% 100%}
+button{cursor:pointer;font-family:inherit;color:#fff;background:none;border:0;padding:0;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:wait}
+/* gelombang kiri atas */
+#wave{left:8px;top:8px;width:150px;height:35px;background-image:url(assets/hud-chip.png);
+display:flex;align-items:center;gap:6px;padding:0 14px 0 18px;font-style:italic;font-weight:700;font-size:14px;text-shadow:0 1px 2px #000}
+#wave img{width:18px;height:18px}
+/* bar bos atas tengah */
+#boss{left:50%;top:6px;transform:translateX(-50%);width:402px;height:58px;background-image:url(assets/hud-panel-bos.png);
+padding:5px 34px 6px 58px;text-align:center}
+#boss .nama{font-style:italic;font-weight:700;font-size:19px;line-height:1.05;text-shadow:0 2px 3px rgba(0,0,0,.7);white-space:nowrap}
+#boss .barwrap{position:relative;height:17px;margin-top:3px;background:#3d060d;border:1px solid #e8b558;border-radius:3px;overflow:hidden}
+#bosshp{height:100%;background:linear-gradient(180deg,#ff7a6b,#e01225 45%,#8f0a18);transition:width .55s ease}
+#bosshpt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:italic;font-weight:700;font-size:12px;text-shadow:0 1px 2px #000}
+#bossportrait{position:absolute;left:-24px;top:50%;transform:translateY(-50%);width:62px;height:62px}
+#bossportrait img.wajah{position:absolute;inset:9px;width:44px;height:44px;object-fit:cover;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#bossportrait img.bingkai{position:absolute;inset:0;width:62px;height:62px}
+/* x2 Auto jeda kanan atas */
+#sysbtns{right:8px;top:8px;display:flex;gap:6px}
+#sysbtns button{height:35px;background-image:url(assets/hud-chip.png);background-size:100% 100%;
+display:flex;align-items:center;justify-content:center;gap:4px;padding:0 14px;
+font-style:italic;font-weight:700;font-size:14px;text-shadow:0 1px 2px #000}
+#sysbtns button img{width:16px;height:16px}
+#sysbtns button.aktif{filter:brightness(1.55) saturate(1.3);color:#ffe9a8}
+/* rel urutan giliran kiri */
+#rail{left:9px;top:52px;width:54px;height:178px;background-image:url(assets/hud-rel-giliran.png);
+display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:8px 0}
+.railitem{position:relative;width:40px;height:40px;flex:none}
+.railitem img.wajah{position:absolute;inset:10%;width:80%;height:80%;object-fit:cover;border-radius:50%}
+.railitem img.bingkai{position:absolute;inset:0;width:100%;height:100%}
+/* bar HP di atas tiap musuh, yang ditarget berbingkai emas */
+#enemybars{position:absolute;inset:0;z-index:6;pointer-events:none}
+.ebar{position:absolute;width:66px;height:11px;transform:translate(-50%,-100%);background:#3d060d;border:1px solid #e8b558;border-radius:3px;overflow:hidden}
+.ebar .fill{height:100%;background:linear-gradient(180deg,#ff7a6b,#e01225 45%,#8f0a18);transition:width .45s ease}
+.ebar.target{box-shadow:0 0 0 2px #ffc93c,0 0 10px rgba(255,201,60,.9)}
+.ebar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:italic;font-weight:700;font-size:8.5px;text-shadow:0 1px 1px #000}
+.railitem.aktif::before{content:'';position:absolute;left:-11px;top:50%;transform:translateY(-50%);
+border-left:9px solid #ffc93c;border-top:6px solid transparent;border-bottom:6px solid transparent;filter:drop-shadow(0 0 4px #ffb300)}
+.railitem.mati{opacity:.4;filter:grayscale(.8)}
+/* kartu HP/MP kiri bawah */
+#cards{left:8px;bottom:8px;display:flex;flex-direction:column;gap:5px;width:274px}
+.card{position:relative;height:56px;background-image:url(assets/hud-kartu-pahlawan.png);background-size:100% 100%;
+padding:5px 30px 5px 66px;transition:transform .15s ease}
+.card.aktif{background-image:url(assets/hud-kartu-aktif.png);transform:translateX(6px)}
+.card.mati{opacity:.45;filter:grayscale(.7)}
+.card .potret{position:absolute;left:-4px;top:50%;transform:translateY(-50%);width:62px;height:62px}
+.card .potret img.wajah{position:absolute;inset:8px;width:46px;height:46px;object-fit:cover;
+clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%)}
+.card .potret img.bingkai{position:absolute;inset:0;width:62px;height:62px}
+.card h2{margin:0;font-style:italic;font-weight:700;font-size:15px;line-height:1.1;text-shadow:0 1px 2px #000;white-space:nowrap}
+.card h2 small{font-size:11px;color:#ffe9a8;margin-left:12px}
+.row{display:flex;align-items:center;gap:5px;margin-top:2px}
+.row span{width:20px;font-style:italic;font-weight:700;font-size:9px;text-shadow:0 1px 1px #000}
+.row .bar{flex:1;height:8px;background:#14092b;border:1px solid rgba(232,181,88,.65);border-radius:4px;overflow:hidden}
+.row .fill{height:100%;border-radius:4px;transition:width .55s ease}
+.fill.hp{background:linear-gradient(180deg,#b6ff7a,#3ecf2e 50%,#1d8f16)}
+.fill.mp{background:linear-gradient(180deg,#8fe3ff,#1e9bf0 50%,#0b5fc0)}
+.row em{font-style:italic;font-weight:700;font-size:10px;min-width:50px;text-align:right;text-shadow:0 1px 1px #000}
+/* kotak deskripsi tengah bawah */
+#desc{left:292px;bottom:10px;width:240px;height:76px;background-image:url(assets/hud-kotak-deskripsi.png);padding:9px 16px 8px 18px}
+#desctitle{display:flex;align-items:center;gap:7px;font-style:italic;font-weight:700;font-size:16px;line-height:1.1;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden}
+#desctitle img{width:19px;height:19px;flex:none}
+#descbody{margin-top:4px;font-style:italic;font-size:11.5px;line-height:1.3;color:#f3eaff;text-shadow:0 1px 1px #000}
+/* menu aksi kanan bawah */
+#menu{right:8px;bottom:8px;width:306px;height:122px;background-image:url(assets/hud-panel-menu.png);
+display:grid;grid-template-columns:1fr 1fr;gap:7px 8px;padding:13px 14px;align-content:center}
+#menu button{position:relative;height:44px;background-image:url(assets/hud-tombol.png);background-size:100% 100%;
+display:flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;
+font-style:italic;font-weight:700;font-size:16px;text-shadow:0 2px 3px rgba(0,0,0,.75);white-space:nowrap}
+#menu button img{width:21px;height:21px;flex:none}
+#menu button.aktif{background-image:url(assets/hud-tombol-aktif.png)}
+#menu button.aktif::before{content:'';position:absolute;left:-13px;top:50%;transform:translateY(-50%);
+border-left:11px solid #ffc93c;border-top:8px solid transparent;border-bottom:8px solid transparent;filter:drop-shadow(0 0 5px #ffb300)}
+.dmg{position:absolute;font-weight:800;font-style:italic;font-size:30px;color:#ffe600;text-shadow:2px 2px 0 #000;transform:translate(-50%,-50%);animation:float 1.05s ease-out forwards;pointer-events:none;z-index:5}
+@keyframes float{to{transform:translate(-50%,-190%);opacity:0}}
+#end{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,4,24,.5);z-index:12}
+#end .panel{position:relative;width:340px;text-align:center;padding:22px 30px;background-image:url(assets/hud-kotak-deskripsi.png);background-size:100% 100%}
+#end h1{margin:0 0 4px;font-style:italic;font-size:36px;color:#ffe9a8;text-shadow:0 2px 4px #000}
+#end p{font-style:italic;font-size:13px;margin:0 0 12px}
+#again{width:170px;height:44px;background-image:url(assets/hud-tombol-aktif.png);background-size:100% 100%;
+font-style:italic;font-weight:700;font-size:17px;text-shadow:0 2px 3px rgba(0,0,0,.75)}
+#rotate{position:fixed;inset:0;display:none;place-items:center;background:#1d0f3d;color:#ffe9a8;z-index:20;text-align:center;padding:24px;font-size:22px;font-style:italic;font-weight:700}
+#loading{position:fixed;inset:0;z-index:15;display:grid;place-items:center;overflow:hidden;transition:opacity .35s ease;
+background:radial-gradient(120% 120% at 50% 35%,#2b1656 0%,#0b0716 75%)}
+#loading.sembunyi{opacity:0;pointer-events:none}
+.loadbox{position:relative;width:min(620px,88vw);padding:clamp(18px,4vmin,34px) clamp(24px,5vw,48px);
+background:linear-gradient(180deg,#2b1656,#150a30);border:2px solid #e8b558;border-radius:14px;
+box-shadow:inset 0 0 0 2px #150a30,inset 0 0 0 3px rgba(232,181,88,.55),0 18px 50px rgba(0,0,0,.7)}
+.load-kicker{color:#e8b558;font-style:italic;font-weight:700;letter-spacing:.28em;font-size:clamp(10px,2vmin,13px)}
+.loadbox h1{margin:2px 0 0;font-style:italic;font-size:clamp(38px,11vmin,72px);line-height:.95;color:#fff;text-shadow:0 3px 6px #000}
+.loadbox h1 span{color:#ffc93c}
+.load-sub{font-style:italic;color:#f3eaff;opacity:.92;margin:6px 0 16px;font-size:clamp(12px,2.6vmin,16px)}
+.loadbar{height:20px;background:#14092b;border:2px solid #e8b558;border-radius:10px;overflow:hidden}
+#loadfill{height:100%;width:0;background:linear-gradient(180deg,#ff8ad8,#c2189b 50%,#7b1fa2);transition:width .18s ease}
+.load-meta{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-style:italic;font-weight:700;color:#ffc93c}
+#loadpct{font-size:clamp(22px,5vmin,34px)}
+#loadcount{font-size:clamp(12px,2.6vmin,16px);color:#fff}
+#loadstatus{font-style:italic;font-size:clamp(11px,2.4vmin,14px);color:#f3eaff;opacity:.9;margin-top:2px}
+#mulai{margin-top:14px;width:100%;height:56px;background-image:url(assets/hud-tombol-aktif.png);background-size:100% 100%;
+font-style:italic;font-weight:700;font-size:clamp(20px,4.5vmin,28px);text-shadow:0 2px 3px rgba(0,0,0,.75)}
+#mulai:disabled{opacity:.45;cursor:wait}
+
+/* ===== mode eksplorasi pixel Hutan Newton ===== */
+#stage.explore .battle-only{display:none!important}
+#explore{position:absolute;inset:0;z-index:8;display:none;overflow:hidden;background:#79b84a}
+#stage.explore #explore{display:block}
+#mapcv{position:absolute;inset:0;width:854px;height:480px;image-rendering:pixelated}
+.exhud{position:absolute;z-index:9}
+#partyhud{left:8px;top:8px;width:218px;display:flex;flex-direction:column;gap:4px}
+.partyrow{position:relative;height:42px;background-image:url(assets/lembar-panel-lebar.png);background-size:100% 100%;padding:4px 16px 4px 48px}
+.partyrow img.wajah{position:absolute;left:3px;top:50%;transform:translateY(-50%);width:36px;height:36px;object-fit:cover;border-radius:50%;border:2px solid #e8b558}
+.partyrow b{font-style:italic;font-size:13px;text-shadow:0 1px 2px #000}
+.partyrow b small{color:#ffe9a8;font-size:10px;margin-left:8px}
+.partyrow .bar{height:6px;background:#14092b;border:1px solid rgba(232,181,88,.7);border-radius:3px;overflow:hidden;margin-top:2px}
+.partyrow .fill{height:100%}
+#locbox{right:8px;top:8px;width:196px;text-align:right}
+#locchip{display:inline-flex;gap:8px;align-items:center;height:30px;padding:0 14px;background-image:url(assets/lembar-panel-lebar.png);background-size:100% 100%;background-size:100% 100%;font-style:italic;font-weight:700;font-size:13px;text-shadow:0 1px 2px #000}
+#minimap{margin-top:5px;width:196px;height:104px;border:2px solid #e8b558;border-radius:8px;background:#20351d;box-shadow:0 4px 14px rgba(0,0,0,.5);image-rendering:pixelated}
+#mission{margin-top:5px;background-image:url(assets/lembar-panel-balon.png);background-size:100% 100%;padding:8px 14px 8px 24px;text-align:left}
+#mission b{color:#ffc93c;font-style:italic;font-size:13px}
+#mission div{font-style:italic;font-size:11.5px;line-height:1.3;text-shadow:0 1px 1px #000}
+#joy{left:22px;bottom:64px;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle,rgba(43,22,86,.35),rgba(21,10,48,.62));border:2px solid rgba(232,181,88,.85);touch-action:none}
+#joy::before,#joy::after{content:'';position:absolute;inset:12px;border-radius:50%;border:1px solid rgba(255,233,168,.35)}
+#joyknob{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9a7ff,#5b2ea6 65%,#2b1656);border:2px solid #e8b558;box-shadow:0 4px 12px rgba(0,0,0,.55)}
+#joy img{position:absolute;inset:0;width:118px;height:118px;opacity:.95;pointer-events:none}
+#exbtns{right:16px;bottom:16px;width:150px;height:150px}
+.exbtn{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4b2785,#241243 70%);border:2px solid #e8b558;box-shadow:0 5px 16px rgba(0,0,0,.55);display:grid;place-items:center;touch-action:none}
+.exbtn img{width:96%;height:96%;pointer-events:none}
+.exbtn.aktif{filter:brightness(1.6)}
+#btnsword{right:0;bottom:0;width:92px;height:92px}
+#btnatom{left:0;bottom:2px;width:58px;height:58px}
+#btnrun{right:8px;top:0;width:56px;height:56px}
+#exmenu{left:10px;bottom:10px;display:flex;gap:7px}
+#exmenu button{width:46px;height:46px;display:grid;place-items:center}
+#exmenu img{width:46px;height:46px}
+#extoast{left:50%;bottom:18px;transform:translateX(-50%);max-width:360px;padding:8px 18px;background-image:url(assets/hud-chip.png);background-size:100% 100%;font-style:italic;font-weight:700;font-size:13px;text-shadow:0 1px 2px #000;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:14;transition:opacity .18s}
+
+/* ===== layar inventori (aset inventori terpisah + ikon lembar) ===== */
+#inventori{position:absolute;inset:0;z-index:16;display:none;padding:10px 12px;
+background:radial-gradient(120% 130% at 50% 30%,rgba(43,22,86,.97),rgba(11,7,22,.98))}
+#inventori.buka{display:block}
+.inv-head{display:flex;align-items:center;gap:10px;height:44px}
+.inv-head img.tas{width:42px;height:42px}
+.inv-head h1{margin:0;font-style:italic;font-size:30px;text-shadow:0 2px 4px #000}
+.inv-head .bantuan{width:34px;height:34px}
+.inv-bars{margin-left:auto;display:flex;gap:8px;align-items:center}
+.inv-bar{position:relative;width:132px;height:34px}
+.inv-bar img{width:100%;height:100%}
+.inv-bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+font-style:italic;font-weight:700;font-size:15px;text-shadow:0 1px 2px #000;padding-left:22px}
+#invtutup{width:40px;height:40px}
+#invtutup img{width:100%;height:100%}
+.inv-main{display:grid;grid-template-columns:158px 1fr 238px;gap:10px;margin-top:8px}
+.inv-kategori{display:flex;flex-direction:column;gap:7px}
+.inv-kategori button{height:46px;padding:0}
+.inv-kategori img{width:100%;height:100%}
+.inv-kategori button.aktif{filter:brightness(1.35) drop-shadow(0 0 6px rgba(255,201,60,.8))}
+.inv-filter{display:flex;gap:6px}
+.inv-filter button{height:34px;flex:1;padding:0}
+.inv-filter img{width:100%;height:100%}
+.inv-filter button.aktif{filter:brightness(1.4) drop-shadow(0 0 5px rgba(255,201,60,.8))}
+.inv-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+.inv-slot{position:relative;height:72px;padding:0}
+.inv-slot img{width:100%;height:100%}
+.inv-slot em{position:absolute;right:5px;bottom:3px;font-style:italic;font-weight:700;
+font-size:14px;text-shadow:0 1px 2px #000,0 0 4px #000}
+.inv-slot.aktif{filter:drop-shadow(0 0 7px #ffc93c) brightness(1.18)}
+.inv-detail{position:relative;padding:12px 14px;background-image:url(assets/inv-panel-besar.png);
+background-size:100% 100%;min-height:300px}
+.inv-detail .atas{display:flex;gap:10px;align-items:center}
+.inv-detail .atas img{width:58px;height:58px}
+.inv-detail h2{margin:0;font-style:italic;font-size:21px;line-height:1.05;text-shadow:0 2px 3px #000}
+.inv-detail .kat{display:inline-block;margin-top:4px;padding:2px 12px;font-style:italic;
+font-weight:700;font-size:12px;background-image:url(assets/inv-panel-lebar-kecil.png);background-size:100% 100%}
+.inv-detail p{font-style:italic;font-size:13.5px;line-height:1.35;margin:10px 2px;text-shadow:0 1px 2px #000}
+.inv-detail .besar{display:block;margin:2px auto;width:92px;height:92px;filter:drop-shadow(0 8px 14px rgba(168,85,247,.65))}
+.inv-qty{display:flex;align-items:center;gap:7px;margin-top:6px}
+.inv-qty button{width:38px;height:38px;padding:0}
+.inv-qty button img{width:100%;height:100%}
+.inv-qty .angka{flex:1;text-align:center;font-style:italic;font-weight:700;font-size:18px;
+background:rgba(11,7,22,.65);border:1px solid rgba(232,181,88,.6);border-radius:8px;padding:5px 0}
+.inv-qty .maks{width:64px;height:38px;position:relative}
+.inv-qty .maks img{width:100%;height:100%}
+.inv-qty .maks span{position:absolute;inset:0;display:grid;place-items:center;
+font-style:italic;font-weight:700;font-size:14px;text-shadow:0 1px 2px #000}
+#invgunakan{position:relative;width:100%;height:46px;margin-top:9px;padding:0}
+#invgunakan img{width:100%;height:100%}
+#invgunakan span{position:absolute;inset:0;display:grid;place-items:center;color:#3a2403;
+font-style:italic;font-weight:800;font-size:19px}
+.inv-bawah{display:grid;grid-template-columns:300px 1fr;gap:10px;margin-top:9px;align-items:center}
+.inv-kap{position:relative;height:44px;padding:5px 14px;background-image:url(assets/inv-panel-lebar-kecil.png);background-size:100% 100%}
+.inv-kap b{font-style:italic;font-size:13px;text-shadow:0 1px 2px #000}
+.inv-kap .barimg{width:100%;height:14px;margin-top:2px}
+.inv-cepat{display:flex;align-items:center;gap:8px}
+.inv-cepat b{font-style:italic;font-size:13px;line-height:1.15;text-shadow:0 1px 2px #000}
+.inv-cepat .slot{position:relative;width:52px;height:52px}
+.inv-cepat .slot img{width:100%;height:100%}
+.inv-cepat .slot em{position:absolute;right:3px;bottom:1px;font-style:italic;font-weight:700;font-size:12px;text-shadow:0 1px 2px #000}
+.inv-cepat .slot i{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);
+font-style:normal;font-size:10px;font-weight:700;background:#3b1d73;border:1px solid #e8b558;
+border-radius:6px;padding:0 6px}
+/* ===== layar Pemilihan Squad (aset dinamis lembar Balkhi) ===== */
+#squad{position:absolute;inset:0;z-index:16;display:none;overflow:hidden;
+background:radial-gradient(110% 100% at 50% 42%,#351c6b 0%,#180b38 58%,#0b0716 100%)}
+#squad.buka{display:block}
+.sq-bg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:854px;height:480px;
+background:radial-gradient(circle at 50% 44%,rgba(124,58,237,.35),rgba(17,8,40,.92) 70%);pointer-events:none}
+.sq-header{position:absolute;left:50%;top:2px;transform:translateX(-50%);height:62px;z-index:4;pointer-events:none}
+.sq-header img{height:62px;width:auto;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.65))}
+.sq-left{position:absolute;left:10px;top:62px;width:274px;height:352px;z-index:3;
+background:linear-gradient(180deg,rgba(49,25,98,.94),rgba(24,11,54,.96));
+border:2px solid #e8b558;border-radius:12px;padding:7px 8px 6px;
+box-shadow:inset 0 0 0 2px rgba(17,8,40,.85),0 8px 22px rgba(0,0,0,.6);display:flex;flex-direction:column}
+.sq-tabs{display:grid;grid-template-columns:.88fr .96fr 1.2fr .96fr;gap:4px;margin-bottom:6px}
+.sq-tabs button{height:27px;padding:0;opacity:.76;transition:transform .12s,filter .12s,opacity .12s}
+.sq-tabs button img{width:100%;height:100%;object-fit:contain}
+.sq-tabs button.aktif{opacity:1;filter:brightness(1.22) drop-shadow(0 0 6px rgba(255,201,60,.85));transform:scale(1.04)}
+.sq-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:1;align-content:start}
+.sq-card{position:relative;height:90px;border-radius:9px;padding:0;transition:transform .12s,filter .12s}
+.sq-card img.pot{width:100%;height:100%;object-fit:contain;display:block}
+.sq-card.fokus{filter:drop-shadow(0 0 6px #fff) brightness(1.1);transform:scale(1.03)}
+.sq-card.pilih{filter:drop-shadow(0 0 8px #ffc93c) brightness(1.12)}
+.sq-card.kunci img.pot{filter:grayscale(.55) brightness(.65)}
+.sq-card .bcheck,.sq-card .block{position:absolute;right:2px;top:1px;width:21px;height:21px;pointer-events:none}
+.sq-card .segera{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
+background:rgba(16,8,36,.88);border:1px solid #e8b558;border-radius:6px;padding:1px 6px;
+font-size:9px;font-weight:800;font-style:italic;color:#ffe9a8;letter-spacing:.03em;pointer-events:none;white-space:nowrap}
+.sq-pager{display:flex;align-items:center;justify-content:center;gap:10px;height:24px;margin-top:3px}
+.sq-pager button{width:26px;height:22px;border-radius:6px;background:rgba(82,42,152,.85);
+border:1px solid #e8b558;font-weight:800;font-size:13px;line-height:1}
+.sq-pager button:disabled{opacity:.35;cursor:default}
+.sq-dots{display:flex;gap:6px;align-items:center}
+.sq-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.32);border:1px solid #e8b558;display:block}
+.sq-dots i.aktif{background:#ffc93c;box-shadow:0 0 6px #ffc93c}
+.sq-center{position:absolute;left:290px;top:60px;width:288px;height:356px;z-index:2;
+display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.sq-stage{position:relative;width:284px;height:216px;border-radius:14px;overflow:hidden;
+border:2px solid rgba(232,181,88,.65);box-shadow:0 8px 24px rgba(0,0,0,.55);
+background:radial-gradient(circle at 50% 62%,#4b2d8f,#1a0c3b 78%)}
+.sq-stage img.gerbang{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+width:100%;height:100%;object-fit:cover;opacity:.88}
+.sq-podiums{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:space-evenly;padding:0 6px 12px}
+.sq-hero-slot{position:relative;width:86px;height:148px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.sq-hero-slot img.pod{width:82px;height:38px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.65))}
+.sq-hero-slot canvas.spr{position:absolute;bottom:24px;width:96px;height:96px;image-rendering:pixelated;
+filter:drop-shadow(0 4px 5px rgba(0,0,0,.7))}
+.sq-hero-slot .nm{position:absolute;bottom:2px;background:rgba(18,8,42,.88);border:1px solid rgba(232,181,88,.75);
+border-radius:6px;padding:0 6px;font-size:10px;font-weight:700;font-style:italic;color:#ffe9a8;white-space:nowrap}
+.sq-hero-slot.kosong .nm{color:#c9b8e8;opacity:.75}
+.sq-summary{width:284px;background:rgba(24,11,54,.92);border:1.5px solid #e8b558;border-radius:8px;
+padding:3px 8px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px;
+font-style:italic;font-weight:700;color:#ffe9a8;text-shadow:0 1px 2px #000}
+.sq-summary b{color:#fff}
+.sq-active{position:relative;width:284px;height:106px;background:linear-gradient(180deg,rgba(54,27,108,.95),rgba(24,11,54,.96));
+border:2px solid #e8b558;border-radius:12px;padding:18px 8px 6px;
+box-shadow:inset 0 0 0 2px rgba(17,8,40,.85),0 6px 18px rgba(0,0,0,.55)}
+.sq-active-title{position:absolute;left:50%;top:-11px;transform:translateX(-50%);
+background:linear-gradient(180deg,#5228a3,#2d1462);border:1.5px solid #e8b558;border-radius:10px;
+padding:1px 14px;font-size:11.5px;font-weight:800;font-style:italic;color:#fff;white-space:nowrap;
+text-shadow:0 1px 2px #000}
+.sq-active-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:100%}
+.sq-aslot{position:relative;height:78px;display:grid;place-items:center}
+.sq-aslot img.card{width:100%;height:100%;object-fit:contain}
+.sq-aslot button.rm{position:absolute;right:1px;top:-2px;width:21px;height:21px;border-radius:50%;
+background:linear-gradient(180deg,#ff5e62,#c81d25);border:1.5px solid #fff;color:#fff;
+font-size:13px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.sq-right{position:absolute;right:10px;top:62px;width:258px;height:352px;z-index:3;
+background:linear-gradient(180deg,rgba(49,25,98,.95),rgba(24,11,54,.97));
+border:2px solid #e8b558;border-radius:12px;padding:9px 11px 8px;
+box-shadow:inset 0 0 0 2px rgba(17,8,40,.85),0 8px 22px rgba(0,0,0,.6);display:flex;flex-direction:column}
+.sq-right h2{margin:0;font-style:italic;font-size:20px;line-height:1.05;color:#fff;text-shadow:0 2px 3px #000}
+.sq-meta{display:flex;align-items:center;gap:6px;margin-top:4px}
+.sq-role{background:linear-gradient(180deg,#ffe066,#e5a100);color:#2b1600;border-radius:9px;
+padding:1px 10px;font-size:11px;font-weight:800;font-style:italic}
+.sq-status{background:rgba(36,198,90,.24);border:1px solid #59e38b;color:#bdfcd2;border-radius:9px;
+padding:1px 8px;font-size:10px;font-weight:700;font-style:italic}
+.sq-status.kunci{background:rgba(255,193,7,.16);border-color:#e8b558;color:#ffe9a8}
+.sq-bio{margin:6px 0 6px;font-size:11px;line-height:1.28;color:#efe5ff;font-style:italic;min-height:30px}
+.sq-stats{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.sq-stat{display:grid;grid-template-columns:22px 28px 1fr 28px;align-items:center;gap:5px}
+.sq-stat img.ico{width:22px;height:22px;object-fit:contain}
+.sq-stat b{font-size:11px;font-style:italic;color:#ffe9a8;text-shadow:0 1px 1px #000}
+.sq-stat .trk{position:relative;height:14px;background-image:url(assets/squad-bar-track.png);
+background-size:100% 100%;padding:2px 4px;overflow:hidden}
+.sq-stat .fil{height:100%;background-size:100% 100%;border-radius:3px;transition:width .22s ease}
+.sq-stat em{font-style:italic;font-weight:800;font-size:12px;text-align:right;color:#fff;text-shadow:0 1px 1px #000}
+.sq-skill{margin-top:7px;background:rgba(16,8,38,.72);border:1px solid rgba(232,181,88,.65);border-radius:8px;
+padding:5px 8px;font-size:11px;line-height:1.25}
+.sq-skill b{color:#ffc93c;font-style:italic}
+.sq-skill span{color:#e9dcff;display:block;margin-top:1px;font-size:10.5px}
+.sq-pickbtn{margin-top:auto;height:31px;border-radius:9px;font-style:italic;font-weight:800;font-size:12.5px;
+border:1.5px solid #e8b558;background:linear-gradient(180deg,#7b42db,#481f94);color:#fff;text-shadow:0 1px 2px #000}
+.sq-pickbtn.lepas{background:linear-gradient(180deg,#b8293d,#781424);border-color:#ff9aa2}
+.sq-pickbtn:disabled{opacity:.5;cursor:default}
+.sq-bottom{position:absolute;left:10px;right:10px;bottom:8px;height:48px;z-index:4;
+display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.sq-bottom button{pointer-events:auto;height:46px;padding:0;transition:transform .12s,filter .12s,opacity .15s}
+.sq-bottom button img{height:100%;width:auto;display:block}
+.sq-bottom button:disabled{opacity:.42;filter:grayscale(.75);cursor:not-allowed}
+.sq-bottom button:not(:disabled):active{transform:scale(.96)}
+#partyhud{cursor:pointer}
+
+/* ===== EDENIA: layar judul, prolog, pengaturan ===== */
+#title,#prolog{position:absolute;inset:0;z-index:14;display:none;overflow:hidden;background:#0b0716}
+#title.buka,#prolog.buka{display:block}
+#title .bg,#prolog .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#title .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,7,22,.52),rgba(11,7,22,.08) 46%,rgba(11,7,22,.18) 72%,rgba(11,7,22,.45)),linear-gradient(0deg,rgba(11,7,22,.82),transparent 34%),linear-gradient(180deg,rgba(11,7,22,.55),transparent 22%)}
+#title .logo{position:absolute;left:26px;top:56px;width:230px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.75));animation:logoFloat 3.2s ease-in-out infinite;z-index:3}
+@keyframes logoFloat{50%{transform:translateY(-4px)}}
+.title-hero{position:absolute;right:34px;bottom:50px;width:338px;filter:drop-shadow(0 14px 22px rgba(0,0,0,.65));z-index:2;pointer-events:none}
+.title-top{position:absolute;left:12px;right:12px;top:8px;height:52px;display:flex;align-items:flex-start;gap:8px;z-index:5}
+.title-profil{position:relative;width:178px;flex:none;padding:0;background:none}
+.title-profil>img{width:100%;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.title-profil .lv{position:absolute;right:5px;top:5px;width:46px;padding:0;border-radius:6px;background:linear-gradient(180deg,#3a1c74,#24104d);
+ color:#ffc93c;font-style:italic;font-weight:900;font-size:11.5px;line-height:17px;text-align:center}
+.title-profil .expwrap{position:absolute;left:36.5%;right:6.5%;top:62%;height:8px;border-radius:5px;background:rgba(20,8,44,.9);overflow:hidden}
+.title-profil .expfill{height:100%;background:linear-gradient(90deg,#b45cff,#ff5ce1);border-radius:5px}
+.title-matauang{margin-left:auto;display:flex;gap:6px;padding-top:7px}
+.title-matauang button{position:relative;width:98px;padding:0;background:none}
+.title-matauang button img{width:100%;display:block;filter:drop-shadow(0 4px 7px rgba(0,0,0,.55))}
+.title-matauang button span{position:absolute;left:31%;right:19%;top:50%;transform:translateY(-50%);
+ background:linear-gradient(180deg,#3a1c74,#24104d);border-radius:5px;text-align:center;
+ font-style:italic;font-weight:900;font-size:11.5px;line-height:17px;color:#fff;text-shadow:0 1px 2px #000}
+.title-ikon{display:flex;gap:5px;padding-top:7px}
+.title-ikon button{width:33px;padding:0;background:none}
+.title-ikon button img{width:100%;display:block;filter:drop-shadow(0 4px 7px rgba(0,0,0,.55))}
+.title-ikon button:active,.title-matauang button:active,.title-profil:active{transform:scale(.94)}
+.title-menu{position:absolute;left:32px;top:190px;width:220px;display:flex;flex-direction:column;gap:3px;z-index:4}
+.title-menu button{position:relative;padding:0;background:none;line-height:0}
+.title-menu button img{width:100%;display:block;filter:drop-shadow(0 5px 9px rgba(0,0,0,.6))}
+.title-menu button small{position:absolute;left:228px;top:50%;transform:translateY(-50%);width:168px;padding:5px 10px;line-height:1.25;text-align:left;
+ font-style:italic;font-weight:800;font-size:10.5px;color:#ffe9a8;background:rgba(21,10,48,.88);border:1.5px solid rgba(232,181,88,.75);border-radius:9px;text-shadow:0 1px 2px #000}
+.title-menu button:not(:disabled):hover,.title-menu button:not(:disabled):active{filter:brightness(1.18)}
+.title-menu button:disabled{opacity:.45;filter:grayscale(.8);cursor:default}
+.title-nav{position:absolute;left:16px;right:16px;bottom:6px;height:56px;display:flex;align-items:flex-end;z-index:5}
+.title-nav button{flex:1;padding:0;background:none;margin:0 -3px;line-height:0;display:flex;justify-content:center}
+.title-nav button img{height:54px;width:auto;display:block;filter:drop-shadow(0 5px 8px rgba(0,0,0,.6))}
+.title-nav button.aktif img{filter:drop-shadow(0 0 10px rgba(255,201,60,.95)) brightness(1.15)}
+.title-nav button:active{transform:translateY(2px) scale(.97)}
+.title-foot{position:absolute;left:308px;bottom:70px;font-style:italic;font-size:11px;color:#e9dcff;text-shadow:0 1px 3px #000;z-index:3}
+.title-ver{display:none;position:absolute;right:16px;top:76px;padding:4px 14px;background-image:url(assets/hud-chip.png);background-size:100% 100%;
+ font-style:italic;font-weight:800;font-size:12px;color:#ffe9a8;text-shadow:0 1px 2px #000;z-index:4}
+.spark{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 10px #ffc93c;animation:sparkUp linear infinite;pointer-events:none}
+@keyframes sparkUp{from{transform:translateY(30px);opacity:0}25%{opacity:1}to{transform:translateY(-190px);opacity:0}}
+#prolog .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,3,22,.88) 0,rgba(8,3,22,.18) 48%,rgba(8,3,22,.25))}
+.prolog-chapter{position:absolute;left:26px;top:20px;padding:7px 22px;background-image:url(assets/squad-panel-banner.png);background-size:100% 100%;
+ font-style:italic;font-weight:800;font-size:17px;color:#ffe9a8;text-shadow:0 2px 3px #000}
+#prologskip{position:absolute;right:24px;top:20px;height:38px;padding:0 22px;background-image:url(assets/hud-chip.png);background-size:100% 100%;
+ font-style:italic;font-weight:800;font-size:14px;text-shadow:0 1px 2px #000;z-index:3}
+.prolog-box{position:absolute;left:42px;right:42px;bottom:34px;min-height:138px;padding:24px 34px 20px;
+ background:linear-gradient(180deg,rgba(49,25,98,.94),rgba(21,10,48,.97));border:2px solid #e8b558;border-radius:16px;
+ box-shadow:inset 0 0 0 2px rgba(17,8,40,.85),0 14px 34px rgba(0,0,0,.7)}
+#prologspeaker{position:absolute;left:24px;top:-17px;padding:4px 24px;background:linear-gradient(180deg,#ffe066,#e5a100);
+ color:#2b1600;border-radius:11px;font-style:italic;font-weight:900;font-size:16px;box-shadow:0 4px 10px rgba(0,0,0,.55)}
+#prologtext{font-size:20px;line-height:1.42;font-style:italic;color:#fff;text-shadow:0 2px 3px #000;min-height:58px}
+.prolog-nav{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+#prologdots{display:flex;gap:7px}#prologdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.3);border:1px solid #e8b558}
+#prologdots i.aktif{background:#ffc93c;box-shadow:0 0 7px #ffc93c}
+.prolog-nav .btns{display:flex;gap:8px}
+.prolog-nav button{height:38px;min-width:104px;padding:0 18px;background-image:url(assets/hud-tombol.png);background-size:100% 100%;
+ font-style:italic;font-weight:800;font-size:15px;text-shadow:0 2px 3px #000}
+.prolog-nav button.utama{background-image:url(assets/hud-tombol-aktif.png)}
+.prolog-nav button:disabled{opacity:.4}
+#modalatur,#modalsulit,#modalmenu{position:absolute;inset:0;z-index:17;display:none;place-items:center;background:rgba(8,3,22,.72)}
+#modalatur.buka,#modalsulit.buka,#modalmenu.buka{display:grid}
+.modal-panel{width:500px;padding:24px 34px 26px;text-align:center;background:linear-gradient(180deg,#351c6b,#180b38);
+ border:2px solid #e8b558;border-radius:18px;box-shadow:inset 0 0 0 2px rgba(17,8,40,.85),0 18px 44px rgba(0,0,0,.75)}
+.modal-panel h2{margin:0 0 4px;font-style:italic;font-size:32px;color:#ffe9a8;text-shadow:0 2px 4px #000}
+.modal-panel p{margin:0 0 16px;font-style:italic;font-size:13.5px;color:#e9dcff}
+.atur-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 4px;border-top:1px solid rgba(232,181,88,.35);
+ font-style:italic;font-weight:700;font-size:15px;text-align:left}
+.atur-row .pilihan{display:flex;gap:6px}
+.atur-row button,.modal-tutup{height:38px;padding:0 16px;background-image:url(assets/hud-tombol.png);background-size:100% 100%;
+ font-style:italic;font-weight:800;font-size:13.5px;text-shadow:0 2px 3px #000}
+.atur-row button.aktif{background-image:url(assets/hud-tombol-aktif.png);color:#ffe9a8}
+.modal-tutup{width:190px;height:46px;margin-top:16px;background-image:url(assets/hud-tombol-aktif.png);font-size:17px}
+.sulit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sulit-grid button{min-height:86px;padding:12px 16px;background:linear-gradient(180deg,rgba(82,42,152,.95),rgba(43,22,86,.97));
+ border:2px solid #e8b558;border-radius:13px;font-style:italic;text-align:left}
+.sulit-grid b{display:block;font-size:20px;color:#ffe9a8}.sulit-grid span{display:block;margin-top:4px;font-size:12px;line-height:1.3;color:#f3eaff}
+.sulit-grid button:active{filter:brightness(1.35)}
+.menu-isi{text-align:left;font-style:italic;font-size:14.5px;line-height:1.5;color:#f3eaff;max-height:300px;overflow:auto}
+.menu-isi .baris{display:flex;gap:10px;align-items:center;padding:7px 10px;margin:6px 0;border:1.5px solid rgba(232,181,88,.55);
+ border-radius:11px;background:linear-gradient(180deg,rgba(82,42,152,.85),rgba(43,22,86,.9))}
+.menu-isi .baris img{width:44px;height:44px;object-fit:contain;flex:none}
+.menu-isi .baris b{color:#ffe9a8}
+.menu-isi .baris span{display:block;font-size:12.5px;color:#e9dcff}
+.menu-isi .petaimg{width:100%;border-radius:12px;border:2px solid #e8b558;margin-bottom:8px}
+@media(orientation:portrait){#rotate{display:grid}}
+</style></head><body><div id="wrap"><div id="stage" class="explore">
+<canvas id="gl"></canvas>
+
+<div id="explore">
+<canvas id="mapcv" width="854" height="480"></canvas>
+<div id="partyhud" class="exhud" title="Ketuk untuk ganti Squad"></div>
+<div id="locbox" class="exhud"><span id="locchip"><span id="locname">Hutan Newton</span>&nbsp; ☀ <span id="exclock">08:24</span></span>
+<canvas id="minimap" width="196" height="104"></canvas>
+<div id="mission"><b><img src="assets/lembar-quest-seru.png" style="width:16px;height:16px;vertical-align:-3px"> Misi Utama</b><div id="missiontext">Cari sumber energi anomali di hutan.</div></div></div>
+<div id="joy" class="exhud"><img src="assets/lembar-ikon-joystick.png" alt=""><div id="joyknob"></div></div>
+<div id="exbtns" class="exhud">
+<button id="btnrun" class="exbtn" title="Lari"><img src="assets/lembar-ikon-lari.png" alt=""></button>
+<button id="btnatom" class="exbtn" title="Atom"><img src="assets/lembar-ikon-atom.png" alt=""></button>
+<button id="btnsword" class="exbtn" title="Serang / interaksi"><img src="assets/lembar-ikon-pedang.png" alt=""></button></div>
+<div id="exmenu" class="exhud">
+<button id="btntas" title="Inventori"><img src="assets/lembar-ikon-tas.png" alt=""></button>
+<button data-t="Jurnal misi"><img src="assets/lembar-ikon-buku.png" alt=""></button>
+<button id="btntim" title="Pemilihan Squad"><img src="assets/lembar-ikon-tim.png" alt=""></button>
+<button id="btnatur" title="Pengaturan"><img src="assets/lembar-ikon-roda.png" alt=""></button></div>
+<div id="extoast" class="exhud"></div>
+</div>
+<div id="inventori">
+ <div class="inv-head"><img class="tas" src="assets/inv-ikon-tas-emas.png" alt="">
+  <h1>Inventori</h1><img class="bantuan" src="assets/inv-tombol-bantuan.png" alt="">
+  <div class="inv-bars">
+   <div class="inv-bar"><img src="assets/inv-bar-koin.png" alt=""><span>12.540</span></div>
+   <div class="inv-bar"><img src="assets/inv-bar-permata.png" alt=""><span>275</span></div>
+   <div class="inv-bar"><img src="assets/inv-bar-energi.png" alt=""><span>120/120</span></div>
+  </div>
+  <button id="invtutup" title="Tutup"><img src="assets/inv-tombol-tutup.png" alt=""></button></div>
+ <div class="inv-main">
+  <div class="inv-kategori" id="invkategori"></div>
+  <div><div class="inv-filter" id="invfilter"></div><div class="inv-grid" id="invgrid"></div></div>
+  <div class="inv-detail" id="invdetail"></div>
+ </div>
+ <div class="inv-bawah">
+  <div class="inv-kap"><b>Kapasitas&nbsp;&nbsp;<span id="invkap">42 / 200</span></b>
+   <img class="barimg" src="assets/inv-bar-kapasitas.png" alt=""></div>
+  <div class="inv-cepat" id="invcepat"></div>
+ </div>
+</div>
+<div id="squad">
+ <div class="sq-bg"></div>
+ <div class="sq-header"><img src="assets/squad-header.png" alt="Pemilihan Squad"></div>
+ <div class="sq-left">
+  <div class="sq-tabs" id="sqtabs"></div>
+  <div class="sq-grid" id="sqgrid"></div>
+  <div class="sq-pager">
+   <button id="sqprev" title="Halaman sebelumnya">‹</button>
+   <div class="sq-dots" id="sqdots"></div>
+   <button id="sqnext" title="Halaman berikutnya">›</button>
+  </div>
+ </div>
+ <div class="sq-center">
+  <div class="sq-stage">
+   <img class="gerbang" src="assets/squad-gerbang.png" alt="">
+   <div class="sq-podiums" id="sqpodiums"></div>
+  </div>
+  <div class="sq-summary" id="sqsummary"></div>
+  <div class="sq-active">
+   <div class="sq-active-title" id="sqacttitle">Squad Aktif (3/3)</div>
+   <div class="sq-active-row" id="sqactiverow"></div>
+  </div>
+ </div>
+ <div class="sq-right" id="sqdetail"></div>
+ <div class="sq-bottom">
+  <button id="sqkembali" title="Kembali"><img src="assets/squad-btn-kembali.png" alt="Kembali"></button>
+  <button id="sqmulai" title="Mulai Petualangan"><img src="assets/squad-btn-mulai.png" alt="Mulai Petualangan"></button>
+ </div>
+</div>
+
+<div id="title">
+ <img class="bg" src="assets/title-bg-edenia2.jpg" alt="">
+ <div class="shade"></div><div id="titlesparks"></div>
+ <img class="title-hero" src="assets/menu-hero3.png" alt="Nara Aksara dan para ilmuwan">
+ <div class="title-top">
+  <button class="title-profil" id="btnprofil" title="Profil Nara Aksara">
+   <img src="assets/menu-profil.png" alt="Nara Aksara">
+   <span class="lv" id="profillevel">Lv.12</span>
+   <span class="expwrap"><span class="expfill" id="profilexp" style="display:block;width:65%"></span></span>
+  </button>
+  <div class="title-matauang">
+   <button data-uang="koin" title="Koin"><img src="assets/menu-koin.png" alt="Koin"><span id="uangkoin">24.750</span></button>
+   <button data-uang="permata" title="Permata Prisma"><img src="assets/menu-permata.png" alt="Permata"><span id="uangpermata">320</span></button>
+   <button data-uang="energi" title="Energi"><img src="assets/menu-energi.png" alt="Energi"><span id="uangenergi">120/120</span></button>
+  </div>
+  <div class="title-ikon">
+   <button data-ikon="surat" title="Surat"><img src="assets/menu-ikon-surat.png" alt="Surat"></button>
+   <button data-ikon="lonceng" title="Pemberitahuan"><img src="assets/menu-ikon-lonceng.png" alt="Pemberitahuan"></button>
+   <button data-ikon="hadiah" title="Hadiah"><img src="assets/menu-ikon-hadiah.png" alt="Hadiah"></button>
+   <button data-ikon="teman" title="Teman"><img src="assets/menu-ikon-teman.png" alt="Teman"></button>
+   <button id="btnaturikon" title="Pengaturan"><img src="assets/menu-ikon-atur.png" alt="Pengaturan"></button>
+  </div>
+ </div>
+ <img class="logo" src="assets/menu-logo.png" alt="EDENIA — Arsip Para Ilmuwan">
+ <div class="title-ver">Chapter 1 · Hutan Newton</div>
+ <div class="title-menu">
+  <button id="btnlanjut"><img src="assets/menu-btn-lanjut.png" alt="Lanjutkan"><small id="lanjutinfo">Belum ada data simpanan</small></button>
+  <button id="btnbaru"><img src="assets/menu-btn-baru.png" alt="Permainan Baru"></button>
+  <button id="btngaleri"><img src="assets/menu-btn-galeri.png" alt="Galeri Ilmuwan"></button>
+  <button id="btnaturjudul"><img src="assets/menu-btn-atur.png" alt="Pengaturan"></button>
+  <button id="btncapaian"><img src="assets/menu-btn-capaian.png" alt="Pencapaian"></button>
+ </div>
+ <nav class="title-nav" id="titlenav">
+  <button data-nav="beranda" class="aktif"><img src="assets/menu-nav-beranda.png" alt="Beranda"></button>
+  <button data-nav="squad"><img src="assets/menu-nav-squad.png" alt="Squad"></button>
+  <button data-nav="inventaris"><img src="assets/menu-nav-inventaris.png" alt="Inventaris"></button>
+  <button data-nav="skill"><img src="assets/menu-nav-skill.png" alt="Skill"></button>
+  <button data-nav="jurnal"><img src="assets/menu-nav-jurnal.png" alt="Jurnal"></button>
+  <button data-nav="peta"><img src="assets/menu-nav-peta.png" alt="Peta"></button>
+  <button data-nav="misi"><img src="assets/menu-nav-misi.png" alt="Misi"></button>
+ </nav>
+</div>
+<div id="prolog">
+ <img class="bg" id="prologbg" src="assets/prolog-arsip.jpg" alt="">
+ <div class="shade"></div>
+ <div class="prolog-chapter">PROLOG · Pecahnya Kristal Pengetahuan</div>
+ <button id="prologskip">Lewati ▸▸</button>
+ <div class="prolog-box">
+  <div id="prologspeaker">Arsip Agung</div>
+  <div id="prologtext"></div>
+  <div class="prolog-nav"><div id="prologdots"></div><div class="btns">
+   <button id="prologback">‹ Kembali</button>
+   <button id="prolognext" class="utama">Lanjut ›</button>
+  </div></div>
+ </div>
+</div>
+<div id="modalsulit"><div class="modal-panel">
+ <h2>Pilih Kesulitan</h2><p>Kesulitan memengaruhi kekuatan monster. HP dan MP tidak pulih sendiri setelah bertarung.</p>
+ <div class="sulit-grid">
+  <button data-sulit="Mudah"><b>🌱 Mudah</b><span>Monster lebih lemah, cocok menikmati cerita.</span></button>
+  <button data-sulit="Normal"><b>⚔ Normal</b><span>Pengalaman seimbang untuk petualangan utama.</span></button>
+  <button data-sulit="Sulit"><b>🔥 Sulit</b><span>Monster lebih kuat, item harus dipakai bijak.</span></button>
+  <button data-sulit="Profesor"><b>👑 Profesor</b><span>Ujian strategi untuk pemimpin squad sejati.</span></button>
+ </div>
+ <button class="modal-tutup" id="sulitbatal">Kembali</button>
+</div></div>
+<div id="modalatur"><div class="modal-panel">
+ <h2>Pengaturan</h2><p>Pengaturan tersimpan otomatis di perangkat ini.</p>
+ <div class="atur-row"><span>Kecepatan teks prolog</span><span class="pilihan" id="aturteks">
+  <button data-teks="42">Lambat</button><button data-teks="24">Normal</button><button data-teks="10">Cepat</button></span></div>
+ <div class="atur-row"><span>Partikel cahaya judul</span><span class="pilihan" id="aturpartikel">
+  <button data-partikel="1">Nyala</button><button data-partikel="0">Mati</button></span></div>
+ <div class="atur-row"><span>Layar penuh</span><button id="aturfullscreen">Aktifkan</button></div>
+ <div class="atur-row"><span>Data simpanan</span><button id="aturhapus">Hapus Data</button></div>
+ <button class="modal-tutup" id="aturtutup">Selesai</button>
+</div></div>
+<div id="modalmenu"><div class="modal-panel">
+ <h2 id="menujudu">Menu</h2><p id="menusub"></p>
+ <div class="menu-isi" id="menuisi"></div>
+ <button class="modal-tutup" id="menututup">Tutup</button>
+</div></div>
+<div id="flash"></div>
+<div id="wave" class="hud battle-only"><img src="assets/lembar-ikon-petir.png" alt="">Gelombang&nbsp;1/1</div>
+<div id="boss" class="hud battle-only">
+<div id="bossportrait"><img class="wajah" id="bosswajah" src="assets/lembar-potret-goblin.png" alt=""><img class="bingkai" src="assets/hud-bingkai-berlian.png" alt=""></div>
+<div class="nama" id="bossnama">Goblin Pentungan</div>
+<div class="barwrap"><div id="bosshp" style="width:100%"></div><div id="bosshpt">HP 90 / 90</div></div></div>
+<div id="sysbtns" class="hud battle-only">
+<button id="btnspeed" title="Kecepatan"><img src="assets/lembar-ikon-petir.png" alt="">x2</button>
+<button id="btnauto" title="Otomatis">Auto</button>
+<button id="btnpause" title="Jeda"><img src="assets/hud-ikon-jeda.png" alt=""></button></div>
+<div id="rail" class="hud battle-only"></div>
+<div id="enemybars" class="battle-only"></div>
+<div id="cards" class="hud battle-only"></div>
+<div id="desc" class="hud battle-only"><div id="desctitle"><img id="descicon" src="assets/lembar-ikon-pedang.png" alt=""><span id="desctitletext">Serang</span></div>
+<div id="descbody">Serangan fisik dasar yang memberikan damage ke satu musuh.</div></div>
+<div id="menu" class="hud battle-only">
+<button data-a="serang" class="aktif"><img src="assets/lembar-ikon-pedang.png" alt="">Serang</button>
+<button data-a="jurus"><img src="assets/lembar-ikon-atom.png" alt=""><span id="juruslabel">Jurus Atom</span></button>
+<button data-a="item"><img src="assets/lembar-item-ramuan-merah.png" alt="">Item <span id="pot">×3</span></button>
+<button data-a="lari"><img src="assets/lembar-ikon-lari.png" alt="">Lari</button></div>
+<div id="end"><div class="panel"><h1 id="endt"></h1><p id="ends"></p><button id="again">Main Lagi</button></div></div>
+</div><div id="loading"><div class="loadbox">
+<div class="load-kicker">PROLOG · CHAPTER 1</div>
+<h1>EDEN<span>IA</span></h1>
+<div class="load-sub">Arsip Para Ilmuwan · selamatkan Kristal Pengetahuan</div>
+<div class="loadbar"><div id="loadfill"></div></div>
+<div class="load-meta"><span id="loadpct">0%</span><span id="loadcount">0 aset</span></div>
+<div id="loadstatus">Mengunduh aset arena dan karakter…</div>
+<button id="mulai" disabled>MEMUAT…</button>
+</div></div><div id="rotate">Putar HP ke landscape untuk bertarung.</div></div>
+<script>
+const cv=document.getElementById('gl'),gl=cv.getContext('webgl2')||cv.getContext('webgl');
+if(!gl)document.getElementById('descbody').textContent='WebGL tidak tersedia di browser ini.';
+const VS=`attribute vec2 p;attribute vec2 uv;varying vec2 v;void main(){v=uv;gl_Position=vec4(p,0.,1.);}`;
+const FS=`precision mediump float;uniform sampler2D t;uniform float alpha;varying vec2 v;void main(){vec4 c=texture2D(t,v);gl_FragColor=vec4(c.rgb,c.a*alpha);}`;
+function sh(type,s){const x=gl.createShader(type);gl.shaderSource(x,s);gl.compileShader(x);return x}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+const locP=gl.getAttribLocation(prog,'p'),locU=gl.getAttribLocation(prog,'uv');
+gl.enableVertexAttribArray(locP);gl.enableVertexAttribArray(locU);
+gl.vertexAttribPointer(locP,2,gl.FLOAT,false,16,0);gl.vertexAttribPointer(locU,2,gl.FLOAT,false,16,8);
+gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+const tex={};
+// unduh aset dengan progres byte asli (fetch streaming), lalu jadikan tekstur WebGL
+async function load(name,src,onBytes){
+ const r=await fetch(src);if(!r.ok)throw new Error(src+' HTTP '+r.status);
+ let blob;
+ if(r.body&&r.body.getReader){const reader=r.body.getReader(),chunks=[];
+  while(true){const{done,value}=await reader.read();if(done)break;chunks.push(value);if(onBytes)onBytes(value.length)}
+  blob=new Blob(chunks,{type:r.headers.get('content-type')||'image/webp'})}
+ else{blob=await r.blob();if(onBytes)onBytes(blob.size)}
+ const url=URL.createObjectURL(blob);
+ try{await new Promise((res,rej)=>{const im=new Image();im.onload=async()=>{
+  try{if(im.decode)await im.decode()}catch(e){}
+  // pengaman: tekstur melebihi batas GPU HP tampil sebagai kotak hitam,
+  // jadi gambar yang terlalu besar diturunkan dulu lewat canvas.
+  let src=im;const maxTex=gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048;
+  if(im.width>maxTex||im.height>maxTex){const k=maxTex/Math.max(im.width,im.height);
+   const c=document.createElement('canvas');
+   c.width=Math.max(1,Math.floor(im.width*k));c.height=Math.max(1,Math.floor(im.height*k));
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=c}
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);tex[name]=t;res()};
+  im.onerror=rej;im.src=url})}
+ finally{URL.revokeObjectURL(url)}}
+function canvasTex(name,w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
+ const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);tex[name]=t}
+canvasTex('shadow',256,128,x=>{x.translate(128,64);x.scale(1,.5);const g=x.createRadialGradient(0,0,8,0,0,124);
+ g.addColorStop(0,'rgba(18,24,14,.92)');g.addColorStop(.55,'rgba(18,24,14,.62)');g.addColorStop(1,'rgba(18,24,14,0)');
+ x.fillStyle=g;x.beginPath();x.arc(0,0,124,0,7);x.fill()});
+canvasTex('ring',256,128,x=>{x.strokeStyle='rgba(255,214,92,.95)';x.lineWidth=9;x.shadowColor='rgba(255,190,40,.9)';x.shadowBlur=10;
+ x.beginPath();x.ellipse(128,64,116,46,0,0,7);x.stroke()});
+// apel proyektil Isaac digambar di canvas (tidak ada aset strip apel)
+canvasTex('apel',128,128,x=>{x.translate(64,70);
+ x.fillStyle='#7a4a21';x.fillRect(-3,-52,7,22);
+ x.fillStyle='#3f9e2c';x.beginPath();x.ellipse(16,-46,18,9,-.5,0,7);x.fill();
+ const g=x.createRadialGradient(-16,-18,8,0,0,56);g.addColorStop(0,'#ff8a7a');g.addColorStop(.45,'#e8232a');g.addColorStop(1,'#a30d18');
+ x.fillStyle=g;x.beginPath();x.moveTo(0,-34);
+ x.bezierCurveTo(-34,-52,-56,-24,-52,6);x.bezierCurveTo(-48,38,-22,54,0,46);
+ x.bezierCurveTo(22,54,48,38,52,6);x.bezierCurveTo(56,-24,34,-52,0,-34);x.fill();
+ x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(-24,-14,10,18,-.5,0,7);x.fill()});
+// bola lampu proyektil Thomas Edison digambar di canvas
+canvasTex('bohlam',128,128,x=>{x.translate(64,62);
+ const glw=x.createRadialGradient(0,-8,8,0,-8,54);
+ glw.addColorStop(0,'rgba(255,250,190,1)');glw.addColorStop(.55,'rgba(255,214,64,.82)');glw.addColorStop(1,'rgba(255,180,20,0)');
+ x.fillStyle=glw;x.beginPath();x.arc(0,-8,54,0,7);x.fill();
+ const b=x.createRadialGradient(-8,-18,4,0,-8,32);
+ b.addColorStop(0,'#ffffff');b.addColorStop(.45,'#fff199');b.addColorStop(1,'#f59e0b');
+ x.fillStyle=b;x.beginPath();x.arc(0,-10,30,0,7);x.fill();
+ x.strokeStyle='#b45309';x.lineWidth=3.5;x.beginPath();x.moveTo(-8,8);x.lineTo(-5,-10);x.lineTo(0,-2);x.lineTo(5,-10);x.lineTo(8,8);x.stroke();
+ x.fillStyle='#64748b';x.fillRect(-13,18,26,16);
+ x.fillStyle='#cbd5e1';x.fillRect(-13,22,26,3);x.fillRect(-13,28,26,3);
+ x.fillStyle='#334155';x.beginPath();x.arc(0,34,10,0,Math.PI);x.fill()});
+const A='assets/';
+// strip karakter/efek: atlas PNG 4x2 (1408px) — strip 2816px jadi kotak hitam di GPU HP
+// dengan batas tekstur 2048, dan nama baru menghindari cache strip lama.
+const files={jauh:'arena-jauh.webp',tengah:'arena-tengah.webp',lantai:'arena-lantai-carbon.webp',
+aIdle:'albert-idle-atlas.png',aLompat:'albert-lompat-atlas.png',aMelee:'albert-melee-atlas.png',aCast:'albert-casting-atlas.png',aHurt:'albert-hurt-atlas.png',
+iIdle:'isaac-idle-atlas.png',iLempar:'isaac-lempar-atlas.png',iCast:'isaac-casting-atlas.png',iHurt:'isaac-hurt-atlas.png',iLompat:'isaac-lompat-atlas.png',
+gaIdle:'galileo-idle-atlas.png',gaTembak:'galileo-tembak-atlas.png',gaCast:'galileo-casting-atlas.png',gaHurt:'galileo-hurt-atlas.png',gaLompat:'galileo-lompat-atlas.png',
+nIdle:'nikola-idle-atlas.png',nTembak:'nikola-tembak-atlas.png',nCast:'nikola-casting-atlas.png',nHurt:'nikola-hurt-atlas.png',nLompat:'nikola-lompat-atlas.png',
+tIdle:'thomas-idle-atlas.png',tLempar:'thomas-lempar-atlas.png',tCast:'thomas-casting-atlas.png',tHurt:'thomas-hurt-atlas.png',tLompat:'thomas-lompat-atlas.png',
+gIdle:'goblin-idle-atlas.png',gAtk:'goblin-attack-atlas.png',gHurt:'goblin-hurt-atlas.png',gMati:'goblin-mati-atlas.png',
+slIdle:'slime-idle-atlas.png',slAtk:'slime-attack-atlas.png',slHurt:'slime-hurt-atlas.png',slMati:'slime-mati-atlas.png',
+skIdle:'skull-idle-atlas.png',skAtk:'skull-attack-atlas.png',skHurt:'skull-hurt-atlas.png',skMati:'skull-mati-atlas.png',
+goIdle:'golem-idle-atlas.png',goAtk:'golem-attack-atlas.png',goHurt:'golem-hurt-atlas.png',goMati:'golem-mati-atlas.png',
+seIdle:'semut-idle-atlas.png',seAtk:'semut-attack-atlas.png',seHurt:'semut-hurt-atlas.png',seMati:'semut-mati-atlas.png',
+efek:'efek-pukulan-atlas.png',atom:'efek-atom-atlas.png',daun:'daun.webp',
+fxProyektil:'efek-galileo-proyektil-atlas.png',fxBidik:'efek-galileo-bidik-atlas.png',fxPlanet:'efek-galileo-planet-atlas.png',
+fxHujan:'efek-galileo-hujan-atlas.png',fxMeteor:'efek-galileo-meteor-atlas.png',
+fxNBadai:'efek-nikola-badai-atlas.png',fxNBola:'efek-nikola-bola-atlas.png',fxNKumparan:'efek-nikola-kumparan-atlas.png',
+fxNProyektil:'efek-nikola-proyektil-atlas.png',fxNRantai:'efek-nikola-rantai-atlas.png'};
+const stage=document.getElementById('stage');
+let W=854,H=480;function resize(){const s=Math.min(innerWidth/854,innerHeight/480);
+ stage.style.transform='translate(-50%,-50%) scale('+s+')';
+ const d=Math.min(devicePixelRatio||1,2);cv.width=W*d;cv.height=H*d;gl.viewport(0,0,cv.width,cv.height)}
+addEventListener('resize',resize);resize();
+function quad(t,x,y,w,h,u0=0,u1=1,alpha=1,v0=0,v1=1){
+ const X=v=>v/W*2-1,Y=v=>1-v/H*2;
+ const d=new Float32Array([X(x),Y(y+h),u0,v1, X(x+w),Y(y+h),u1,v1, X(x),Y(y),u0,v0, X(x+w),Y(y),u1,v0]);
+ gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);
+ gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1f(gl.getUniformLocation(prog,'alpha'),alpha);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+function layer(t,scale,ox,oy,alpha=1){const w=W*scale,h=w*9/16;quad(t,(W-w)/2+ox,(H-h)/2+oy,w,h,0,1,alpha)}
+function quadRot(t,cx,cy,w,h,ang,alpha=1,flip=1){
+ const X=v=>v/W*2-1,Y=v=>1-v/H*2,co=Math.cos(ang),si=Math.sin(ang);
+ const pt=(dx,dy,u,v)=>[X(cx+dx*co-dy*si),Y(cy+dx*si+dy*co),flip>0?u:1-u,v];
+ const d=new Float32Array([...pt(-w/2,h/2,0,1),...pt(w/2,h/2,1,1),...pt(-w/2,-h/2,0,0),...pt(w/2,-h/2,1,0)]);
+ gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);
+ gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1f(gl.getUniformLocation(prog,'alpha'),alpha);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+// sprite: anchor ground point, cell 704x384 baseline y347, center x352
+// Albert/goblin: skala jangkar baseline per aksi. Isaac/Galileo strip sudah dinormalisasi 318-319px saat panen, skala 1.
+const SCALE={aIdle:1,aLompat:1.168,aMelee:1.107,aCast:1.151,aHurt:1.092,gIdle:1,gAtk:1.019,gHurt:1.019,gMati:1.119};
+// atlas 4x2: frame 0-3 baris atas, 4-7 baris bawah
+function frameUV(frame){const col=frame%4,row=(frame/4)|0;
+ return[col/4,(col+1)/4,row/2,(row+1)/2]}
+function sprite(name,frame,gx,gy,size,alpha=1){
+ const s=size/384*(SCALE[name]||1),w=704*s,h=384*s,[u0,u1,v0,v1]=frameUV(frame);
+ quad(tex[name],gx-352*s,gy-347*s,w,h,u0,u1,alpha,v0,v1);}
+function groundFx(cx,cy,figW,alpha){
+ const rw=figW*.98,rh=rw*.40;
+ quad(tex.ring,cx-rw/2,cy-rh/2,rw,rh,0,1,alpha);
+ const sw=figW*.82,sh=sw*.36;
+ quad(tex.shadow,cx-sw/2,cy-sh/2,sw,sh,0,1,.78);
+ quad(tex.shadow,cx-figW*.30,cy-sh*.28,figW*.34,sh*.62,0,1,.55);
+ quad(tex.shadow,cx+figW*.02,cy-sh*.28,figW*.34,sh*.62,0,1,.55);}
+const leaves=Array.from({length:18},()=>{const s=.020+Math.random()*.026;return{x:Math.random(),y:Math.random(),s,
+ v:.016+Math.random()*.026,ph:Math.random()*7,sw:.5+Math.random()*.7,rot:Math.random()*7,rs:(Math.random()-.5)*1.1,
+ fl:.8+Math.random()*1.1,flip:Math.random()<.5?-1:1,al:.45+(s-.020)/.026*.45}});
+let px=0,py=0;addEventListener('pointermove',e=>{px=e.clientX/innerWidth-.5;py=e.clientY/innerHeight-.5});
+// --- daftar 12 ilmuwan (5 playable dengan aset lengkap, 7 terkunci segera) ---
+const HERO_SLOTS=[{x:.66,y:.74},{x:.585,y:.64},{x:.655,y:.54}];
+const ROSTER=[
+ {id:'albert',name:'Albert',full:'Albert Einstein',role:'Fisikawan',cats:['fisikawan','ilmuwan'],sub:'Fisikawan · Lv. 5',playable:true,
+  bio:'Ilmuwan jenius yang merevolusi cara kita memahami ruang, waktu, dan energi atom.',
+  hp:120,mp:100,atk:85,def:70,int:110,spd:78,
+  jurus:'Jurus Atom',jurusLabel:'JURUS ATOM',mpCost:26,jurusDesc:'Meledakkan energi nuklir E=mc² ke target.',
+  pixel:'pixel-albert-lembar.png',potret:'assets/lembar-potret-albert.png',card:'assets/squad-potret-albert.png',
+  tex:{idle:'aIdle',atk:'aMelee',cast:'aCast',hurt:'aHurt',lompat:'aLompat'}},
+ {id:'isaac',name:'Newton',full:'Isaac Newton',role:'Fisikawan',cats:['fisikawan','matematikawan'],sub:'Gravitasi · Lv. 5',playable:true,
+  bio:'Perumus hukum gerak dan gravitasi; pertahanan kuat dan serangan apel presisi.',
+  hp:130,mp:85,atk:92,def:88,int:94,spd:72,
+  jurus:'Hujan Apel',jurusLabel:'HUJAN APEL',mpCost:24,jurusDesc:'Menjatuhkan badai apel gravitasi bertubi-tubi.',
+  pixel:'pixel-isaac-lembar.png',potret:'assets/lembar-potret-isaac.png',card:'assets/squad-potret-newton.png',
+  tex:{idle:'iIdle',atk:'iLempar',cast:'iCast',hurt:'iHurt',lompat:'iLompat'}},
+ {id:'galileo',name:'Galileo',full:'Galileo Galilei',role:'Fisikawan',cats:['fisikawan','ilmuwan'],sub:'Astronom · Lv. 5',playable:true,
+  bio:'Pelopor teleskop astronomi yang memanggil cahaya bintang dan meteor langit.',
+  hp:100,mp:115,atk:76,def:64,int:116,spd:82,
+  jurus:'Meteor Raksasa',jurusLabel:'METEOR',mpCost:28,jurusDesc:'Membidik orbit lalu menjatuhkan meteor raksasa.',
+  pixel:'pixel-galileo-lembar2.png',potret:'assets/lembar-potret-galileo.png',card:'assets/squad-potret-galileo.png',
+  tex:{idle:'gaIdle',atk:'gaTembak',cast:'gaCast',hurt:'gaHurt',lompat:'gaLompat'}},
+ {id:'nikola',name:'Tesla',full:'Nikola Tesla',role:'Ilmuwan',cats:['ilmuwan','fisikawan'],sub:'Listrik · Lv. 5',playable:true,
+  bio:'Master arus bolak-balik super cepat dengan serangan petir bertegangan tinggi.',
+  hp:105,mp:110,atk:82,def:66,int:118,spd:98,
+  jurus:'Badai Petir',jurusLabel:'BADAI PETIR',mpCost:26,jurusDesc:'Kumparan Tesla menyambar rantai & badai petir.',
+  pixel:'pixel-nikola-lembar.png',potret:'assets/squad-wajah-tesla.png',card:'assets/squad-potret-tesla.png',
+  tex:{idle:'nIdle',atk:'nTembak',cast:'nCast',hurt:'nHurt',lompat:'nLompat'}},
+ {id:'thomas',name:'Edison',full:'Thomas Edison',role:'Ilmuwan',cats:['ilmuwan'],sub:'Penemu · Lv. 5',playable:true,
+  bio:'Penemu tangguh yang melemparkan bola lampu pijar berdaya ledak tinggi.',
+  hp:125,mp:90,atk:96,def:82,int:92,spd:84,
+  jurus:'Kilat Filamen',jurusLabel:'FILAMEN',mpCost:24,jurusDesc:'Rentetan bola lampu pijar dan ledakan listrik.',
+  pixel:'pixel-thomas-lembar2.png',potret:'assets/squad-wajah-edison.png',card:'assets/squad-potret-edison.png',
+  tex:{idle:'tIdle',atk:'tLempar',cast:'tCast',hurt:'tHurt',lompat:'tLompat'}},
+ {id:'curie',name:'Marie Curie',full:'Marie Curie',role:'Ilmuwan',cats:['ilmuwan','fisikawan'],sub:'Radiasi · Segera',playable:false,
+  bio:'Peraih dua Nobel fisika & kimia; ahli radiasi penyembuh dan serangan cahaya.',
+  hp:100,mp:120,atk:72,def:68,int:122,spd:80,jurus:'Sinar Radium',mpCost:28,jurusDesc:'Segera hadir pada pembaruan berikutnya.',
+  card:'assets/squad-potret-curie.png'},
+ {id:'archimedes',name:'Archimedes',full:'Archimedes',role:'Matematikawan',cats:['matematikawan','ilmuwan'],sub:'Mekanika · Segera',playable:false,
+  bio:'Ahli geometri dan mesin pengungkit dengan pertahanan perisai cermin surya.',
+  hp:115,mp:95,atk:86,def:90,int:104,spd:68,jurus:'Cermin Surya',mpCost:24,jurusDesc:'Segera hadir pada pembaruan berikutnya.',
+  card:'assets/squad-potret-archimedes.png'},
+ {id:'turing',name:'Turing',full:'Alan Turing',role:'Matematikawan',cats:['matematikawan'],sub:'Komputasi · Segera',playable:false,
+  bio:'Bapak ilmu komputer modern; memecahkan pertahanan lawan dengan algoritma cepat.',
+  hp:98,mp:118,atk:74,def:66,int:120,spd:94,jurus:'Sandi Enigma',mpCost:26,jurusDesc:'Segera hadir pada pembaruan berikutnya.',
+  card:'assets/squad-potret-turing.png'},
+ {id:'noether',name:'Noether',full:'Emmy Noether',role:'Matematikawan',cats:['matematikawan','fisikawan'],sub:'Simetri · Segera',playable:false,
+  bio:'Perumus teorema simetri alam; menjaga keseimbangan energi dan buff tim.',
+  hp:102,mp:115,atk:75,def:76,int:116,spd:86,jurus:'Medan Simetri',mpCost:25,jurusDesc:'Segera hadir pada pembaruan berikutnya.',
+  card:'assets/squad-potret-noether.png'},
+ {id:'maxwell',name:'Maxwell',full:'James C. Maxwell',role:'Fisikawan',cats:['fisikawan','matematikawan'],sub:'Elektro · Segera',playable:false,
+  bio:'Penyatuan listrik dan magnet dalam empat persamaan elektromagnetik.',
+  hp:108,mp:112,atk:80,def:74,int:115,spd:88,jurus:'Gelombang EM',mpCost:26,jurusDesc:'Segera hadir pada pembaruan berikutnya.',
+  card:'assets/squad-potret-maxwell.png'},
+ {id:'bohr',name:'Bohr',full:'Niels Bohr',role:'Fisikawan',cats:['fisikawan'],sub:'Kuantum · Segera',playable:false,
+  bio:'Arsitek model orbit elektron kuantum dengan serangan lompatan energi.',
+  hp:112,mp:108,atk:82,def:78,int:112,spd:83,jurus:'Lompat Kuantum',mpCost:25,jurusDesc:'Segera hadir pada pembaruan berikutnya.',
+  card:'assets/squad-potret-bohr.png'},
+ {id:'dirac',name:'Dirac',full:'Paul Dirac',role:'Fisikawan',cats:['fisikawan','matematikawan'],sub:'Antimateri · Segera',playable:false,
+  bio:'Peramal antimateri dan mekanika kuantum relativistik berdaya hancur tinggi.',
+  hp:104,mp:116,atk:78,def:72,int:119,spd:90,jurus:'Ledak Antimateri',mpCost:28,jurusDesc:'Segera hadir pada pembaruan berikutnya.',
+  card:'assets/squad-potret-dirac.png'}];
+const ROSTER_BY_ID=Object.fromEntries(ROSTER.map(r=>[r.id,r]));
+const POTRET=Object.fromEntries(ROSTER.filter(r=>r.potret).map(r=>[r.id,r.potret]));
+function heroFromDef(def,slotIdx,prev){
+ const home=HERO_SLOTS[slotIdx]||HERO_SLOTS[0];
+ const hp=prev?Math.max(1,Math.min(def.hp,prev.hp)):def.hp;
+ const mp=prev?Math.max(0,Math.min(def.mp,prev.mp)):def.mp;
+ return{id:def.id,name:def.name,full:def.full,sub:def.sub,
+  hp,maxhp:def.hp,mp,maxmp:def.mp,atk:def.atk,def:def.def,int:def.int,spd:def.spd,
+  home,idle:def.tex.idle,hurt:def.tex.hurt,tex:def.tex,pixel:def.pixel,
+  jurus:def.jurus,jurusLabel:def.jurusLabel,mpCost:def.mpCost,
+  act:def.tex.idle,f:0,x:home.x,y:home.y,gy:home.y}}
+// monster pertarungan mengikuti monster yang ditemui di map: 2-3 ekor sejenis
+const MONSTER={
+ goblin:{nama:'Goblin Pentungan',potret:'assets/lembar-potret-goblin.png',hp:90,dmg:[10,7],skala:1,
+  serang:'mengayunkan pentungan ke',tex:{idle:'gIdle',atk:'gAtk',hurt:'gHurt',mati:'gMati'}},
+ slime:{nama:'Slime Ungu',potret:'assets/potret-slime.png',hp:70,dmg:[8,5],skala:1.05,
+  serang:'melompat menimpa',tex:{idle:'slIdle',atk:'slAtk',hurt:'slHurt',mati:'slMati'}},
+ skull:{nama:'Skull Prajurit',potret:'assets/potret-skull.png',hp:100,dmg:[11,7],skala:1,
+  serang:'menebaskan pedang ke',tex:{idle:'skIdle',atk:'skAtk',hurt:'skHurt',mati:'skMati'}},
+ golem:{nama:'Golem Kristal',potret:'assets/potret-golem.png',hp:130,dmg:[13,7],skala:1.12,
+  serang:'menghantam tanah ke arah',tex:{idle:'goIdle',atk:'goAtk',hurt:'goHurt',mati:'goMati'}},
+ semut:{nama:'Semut Robot',potret:'assets/potret-semut.png',hp:85,dmg:[9,6],skala:1.02,
+  serang:'menerjang menggigit',tex:{idle:'seIdle',atk:'seAtk',hurt:'seHurt',mati:'seMati'}}};
+// formasi musuh diagonal kiri: depan-bawah, tengah, belakang-atas
+const SLOT_MUSUH=[[{x:.355,y:.705},{x:.33,y:.515}],
+ [{x:.355,y:.705},{x:.245,y:.605},{x:.33,y:.50}]];
+let kesulitan='Normal';
+const S={pot:3,busy:true,over:false,turn:0,turnPos:0,turnOrder:[0,1,2],squadIds:['albert','isaac','galileo'],
+ shake:0,fx:[],proj:[],apples:[],bulbs:[],speed:1,auto:false,paused:false,phase:'hero',started:false,
+ heroes:[],enemies:[],target:0,enemyIdx:-1,kind:'goblin',ebarEls:[]};
+function computeTurnOrder(){
+ S.turnOrder=[0,1,2].sort((a,b)=>(S.heroes[b].spd-S.heroes[a].spd)||(a-b));
+ const firstPos=S.turnOrder.findIndex(idx=>S.heroes[idx]&&S.heroes[idx].hp>0);
+ S.turnPos=firstPos>=0?firstPos:0;S.turn=S.turnOrder[S.turnPos]}
+const cur=()=>S.heroes[S.turn];
+const tgt=()=>S.enemies[S.target];
+const cardsEl=document.getElementById('cards');
+const railEl=document.getElementById('rail');
+function buildHeroCards(){
+ cardsEl.innerHTML=S.heroes.map((h,i)=>`<div class="card" id="card${i}">
+<div class="potret"><img class="wajah" src="${POTRET[h.id]}" alt=""><img class="bingkai" src="assets/hud-bingkai-segienam.png" alt=""></div>
+<h2>${h.name}<small>${h.sub.replace(' · ',' ')} · SPD ${h.spd}</small></h2>
+<div class="row"><span>HP</span><div class="bar"><div class="fill hp" id="hp${i}"></div></div><em id="hpt${i}"></em></div>
+<div class="row"><span>MP</span><div class="bar"><div class="fill mp" id="mp${i}"></div></div><em id="mpt${i}"></em></div></div>`).join('')}
+function applySquad(ids,resetVitals=false){
+ const prevMap=Object.fromEntries(S.heroes.map(h=>[h.id,h]));
+ S.squadIds=ids.slice(0,3);
+ S.heroes=S.squadIds.map((id,i)=>heroFromDef(ROSTER_BY_ID[id],i,resetVitals?null:prevMap[id]));
+ computeTurnOrder();buildHeroCards();
+ if(typeof buildPartyHud==='function')buildPartyHud();
+ if(S.enemies.length)buildRail();
+ if(typeof exUi==='function'&&document.getElementById('exhp0'))exUi();
+ if(typeof ui==='function'&&document.getElementById('hp0'))ui()}
+function setupEnemies(kind,jumlah){const def=MONSTER[kind];S.kind=kind;
+ const mult={Mudah:.75,Normal:1,Sulit:1.3,Profesor:1.6}[kesulitan]||1;
+ S.enemies=SLOT_MUSUH[jumlah-2].map((s,i)=>({kind,nama:def.nama,def,hp:Math.round(def.hp*mult),maxhp:Math.round(def.hp*mult),
+  act:def.tex.idle,f:i*2,x:s.x,y:s.y,gy:s.y,home:{x:s.x,y:s.y},dead:false}));
+ S.target=0;S.enemyIdx=-1;
+ document.getElementById('bosswajah').src=def.potret;
+ buildRail();buildEnemyBars()}
+function buildRail(){const def=MONSTER[S.kind];
+ const items=[...S.turnOrder.map(idx=>POTRET[S.heroes[idx].id]),...S.enemies.map(()=>def.potret)];
+ const sz=items.length>5?30:items.length>4?34:40;
+ railEl.style.height=(16+items.length*(sz+5))+'px';
+ railEl.innerHTML=items.map((src,i)=>
+ `<div class="railitem" id="rail${i}" style="width:${sz}px;height:${sz}px"><img class="wajah" src="${src}" alt=""><img class="bingkai" id="railframe${i}" src="assets/hud-bingkai-lingkaran.png" alt=""></div>`).join('')}
+const enemyBarsEl=document.getElementById('enemybars');
+function buildEnemyBars(){enemyBarsEl.innerHTML=S.enemies.map((e,i)=>
+ `<div class="ebar" id="ebar${i}"><div class="fill" id="ebarfill${i}"></div><span id="ebartext${i}"></span></div>`).join('');
+ S.ebarEls=S.enemies.map((e,i)=>document.getElementById('ebar'+i))}
+function ui(){if(!S.heroes.length)return;
+ S.heroes.forEach((h,i)=>{
+  const hpEl=document.getElementById('hp'+i);if(!hpEl)return;
+  hpEl.style.width=Math.max(h.hp,0)/h.maxhp*100+'%';
+  document.getElementById('mp'+i).style.width=h.mp/h.maxmp*100+'%';
+  document.getElementById('hpt'+i).textContent=Math.max(h.hp,0)+'/'+h.maxhp;
+  document.getElementById('mpt'+i).textContent=h.mp+'/'+h.maxmp;
+  const c=document.getElementById('card'+i);
+  c.classList.toggle('aktif',i===S.turn&&!S.over);c.classList.toggle('mati',h.hp<=0)});
+ const g=tgt(),def=MONSTER[S.kind],sisa=S.enemies.filter(e=>e.hp>0).length;
+ document.getElementById('bossnama').textContent=def.nama+(sisa>1?' ×'+sisa:'');
+ bosshp.style.width=(g?Math.max(g.hp,0)/g.maxhp*100:0)+'%';
+ bosshpt.textContent=g?('HP '+Math.max(g.hp,0)+' / '+g.maxhp):'';pot.textContent='×'+S.pot;
+ S.enemies.forEach((e,i)=>{const bar=S.ebarEls[i];if(!bar)return;
+  bar.style.display=e.dead?'none':'block';
+  document.getElementById('ebarfill'+i).style.width=Math.max(e.hp,0)/e.maxhp*100+'%';
+  document.getElementById('ebartext'+i).textContent=Math.max(e.hp,0)+'/'+e.maxhp;
+  bar.classList.toggle('target',i===S.target&&e.hp>0)});
+ juruslabel.textContent=cur().jurus.replace('Raksasa','').trim();
+ const railAktif=S.over?-1:(S.phase==='enemy'?3+S.enemyIdx:S.turnPos);
+ for(let i=0;i<3+S.enemies.length;i++){const r=document.getElementById('rail'+i);if(!r)continue;
+  r.classList.toggle('aktif',i===railAktif);
+  r.classList.toggle('mati',i<3?S.heroes[S.turnOrder[i]].hp<=0:S.enemies[i-3].hp<=0);
+  document.getElementById('railframe'+i).src='assets/hud-bingkai-lingkaran'+(i===railAktif?'-aktif':'')+'.png'}
+ document.querySelectorAll('#menu button').forEach(b=>b.disabled=S.busy||S.over)}
+applySquad(['albert','isaac','galileo'],true);
+setupEnemies('goblin',2);ui();
+const descIcon=document.getElementById('descicon'),descTitle=document.getElementById('desctitletext'),descBody=document.getElementById('descbody');
+const DESCAKSI={
+ serang:['assets/lembar-ikon-pedang.png','Serang','Serangan fisik dasar ke musuh yang ditarget. Ketuk musuh untuk mengganti target.'],
+ jurus:['assets/lembar-ikon-atom.png',null,null],
+ item:['assets/lembar-item-ramuan-merah.png','Item','Minum potion, memulihkan 40 HP pahlawan yang sedang giliran.'],
+ lari:['assets/lembar-ikon-lari.png','Lari','Mencoba kabur dari pertarungan. Peluang berhasil 70%.']};
+function descAksi(a){const d=DESCAKSI[a];if(!d)return;descIcon.src=d[0];
+ descTitle.textContent=a==='jurus'?cur().jurus:d[1];
+ descBody.textContent=a==='jurus'?('Jurus khas '+cur().name+', memakai '+cur().mpCost+' MP dan memberi damage besar ke musuh.'):d[2]}
+const msg=t=>{descIcon.src='assets/lembar-ikon-pedang.png';descTitle.textContent=t;
+ descBody.textContent=S.over?'':(S.phase==='enemy'?'Musuh sedang bergerak…':'Pilih aksi untuk '+cur().name+'.')};
+function dmg(x,y,t,color){const d=document.createElement('div');d.className='dmg';d.textContent=t;d.style.left=x*100+'%';d.style.top=y*100+'%';if(color)d.style.color=color;stage.appendChild(d);setTimeout(()=>d.remove(),1100)}
+const wait=async ms=>{let sisa=ms/S.speed;while(sisa>0){const langkah=Math.min(sisa,50);
+ await new Promise(r=>setTimeout(r,langkah));if(!S.paused)sisa-=langkah}};
+// efek strip 8 frame di titik (x,y pecahan layar), ukuran relatif tinggi figur musuh target
+function fx(texName,x,y,hRel,ms=90,loopMs=0,bottom=false){
+ S.fx.push({tex:texName,x,y,hRel,ms,loopMs,bottom,t0:performance.now()})}
+function hitFx(c){fx('efek',c.x,c.y-.10,.85,70)}
+async function play(c,act,ms=115,from=0,to=7){c.act=act;for(let f=from;f<=to;f++){c.f=f;await wait(ms)}}
+async function move(c,x2,y2,ms,arc=0){const x1=c.x,y1=c.gy,t0=performance.now();
+ return new Promise(res=>{const step=t=>{const k=Math.min((t-t0)/ms,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  c.x=x1+(x2-x1)*e;c.gy=y1+(y2-y1)*e;c.y=c.gy-Math.sin(k*Math.PI)*arc;k<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)})}
+// beri damage ke musuh target; true bila semua musuh mati (menang sudah jalan)
+async function hurtEnemy(d,color){const g=tgt();g.hp-=d;S.shake=Math.max(S.shake,7);
+ dmg(g.x,g.y-.24,'-'+d,color);ui();
+ if(g.hp<=0){await play(g,g.def.tex.mati,150);g.f=7;g.dead=true;ui();
+  if(S.enemies.every(e=>e.hp<=0)){win();return true}
+  S.target=S.enemies.findIndex(e=>e.hp>0);ui();
+  msg(g.nama+' tumbang! Sisa '+S.enemies.filter(e=>e.hp>0).length+' musuh.');
+  return false}
+ await play(g,g.def.tex.hurt,105);g.act=g.def.tex.idle;return false}
+function calcAtkDmg(h){return Math.max(10,Math.round(h.atk*.22+Math.random()*(h.atk*.09)))}
+function calcJurusDmg(h){const mult=(typeof E!=='undefined'&&E.jurusBuff)?1.25:1;
+ return Math.max(18,Math.round((h.int*.31+Math.random()*(h.int*.09))*mult))}
+function calcEnemyDmg(e,target){const raw=(e.def.dmg[0]+Math.random()*e.def.dmg[1])*1.45*({Mudah:.7,Normal:1,Sulit:1.3,Profesor:1.6}[kesulitan]||1);
+ return Math.max(4,Math.round(raw*(100/(100+target.def*.75))))}
+function nextTurn(){if(S.over)return;
+ for(let n=0;n<3;n++){S.turnPos=(S.turnPos+1)%3;S.turn=S.turnOrder[S.turnPos];if(cur().hp>0)break}
+ S.phase='hero';S.busy=false;msg('Giliran '+cur().name+' (SPD '+cur().spd+') — pilih aksi');descAksi('serang');
+ document.querySelectorAll('#menu button').forEach(x=>x.classList.toggle('aktif',x.dataset.a==='serang'));ui();maybeAuto()}
+async function afterHero(){if(S.over)return;
+ if(S.turnPos<2&&S.turnOrder.slice(S.turnPos+1).some(idx=>S.heroes[idx].hp>0))return nextTurn();
+ return enemiesTurn()}
+// tiap musuh yang masih hidup menyerang satu pahlawan acak, bergantian (damage dikurangi DEF)
+async function enemiesTurn(){S.phase='enemy';ui();
+ if(S.enemies.every(e=>e.hp<=0))return win();
+ for(let i=0;i<S.enemies.length;i++){const e=S.enemies[i];
+  if(e.hp<=0||S.over)continue;
+  const alive=S.heroes.filter(h=>h.hp>0);if(!alive.length)return lose();
+  S.enemyIdx=i;ui();
+  const target=alive[Math.floor(Math.random()*alive.length)];
+  msg(e.nama+' '+e.def.serang+' '+target.name+'!');
+  await move(e,target.x-.085,target.gy,460,.04);
+  play(e,e.def.tex.atk,105);await wait(430);
+  const d=calcEnemyDmg(e,target);
+  target.hp=Math.max(0,target.hp-d);S.shake=8;hitFx(target);
+  dmg(target.x,target.y-.25,'-'+d,'#ff9d7a');ui();
+  await play(target,target.hurt,105);target.act=target.idle;target.f=target.hp>0?0:6;
+  await move(e,e.home.x,e.home.y,460,.04);e.act=e.def.tex.idle;e.f=0;
+  if(!S.heroes.some(h=>h.hp>0))return lose()}
+ S.enemyIdx=-1;S.turnPos=-1;nextTurn()}
+function win(){S.over=true;S.result='win';S.busy=false;if(typeof E!=='undefined')E.jurusBuff=false;endt.textContent='MENANG!';ends.textContent=MONSTER[S.kind].nama+' tumbang semua. Sumber energi anomali makin dekat.';again.textContent='Kembali ke Map';end.style.display='grid';ui()}
+function lose(){S.over=true;S.result='lose';S.busy=false;if(typeof E!=='undefined')E.jurusBuff=false;endt.textContent='KALAH';ends.textContent='Tim ilmuwan mundur ke '+MAPS[E.map].nama+' untuk memulihkan HP.';again.textContent='Kembali ke Map';end.style.display='grid';ui()}
+async function act(a){if(S.busy||S.over)return;const h=cur(),g=tgt();S.busy=true;ui();
+ if(a==='serang'){
+  const val=calcAtkDmg(h);
+  if(h.id==='albert'){msg('Albert melompat menyerang '+g.nama+'!');play(h,'aLompat',105);
+   await move(h,g.x+.095,g.gy,560,.10);play(h,'aMelee',100);
+   await wait(300);hitFx(g);await wait(200);hitFx(g);
+   const dead=await hurtEnemy(val);
+   await move(h,h.home.x,h.home.y,520,.10);h.act=h.idle;if(dead)return;return afterHero()}
+  if(h.id==='isaac'){msg('Newton melempar apel ke '+g.nama+'!');play(h,'iLempar',140);await wait(560);
+   S.proj.push({kind:'apel',x1:h.x-.03,y1:h.y-.20,x2:g.x,y2:g.y-.17,t0:performance.now(),dur:430});
+   await wait(430);hitFx(g);
+   const dead=await hurtEnemy(val,'#ffb3a0');
+   h.act=h.idle;if(dead)return;return afterHero()}
+  if(h.id==='nikola'){msg('Tesla menembakkan petir ke '+g.nama+'!');play(h,'nTembak',115);await wait(440);
+   S.proj.push({kind:'petir',x1:h.x-.05,y1:h.y-.18,x2:g.x,y2:g.y-.16,t0:performance.now(),dur:340});
+   await wait(340);fx('fxNBola',g.x,g.y-.12,.95,75);
+   const dead=await hurtEnemy(val,'#7ce8ff');
+   h.act=h.idle;if(dead)return;return afterHero()}
+  if(h.id==='thomas'){msg('Edison melempar bola lampu ke '+g.nama+'!');play(h,'tLempar',130);await wait(520);
+   S.proj.push({kind:'bohlam',x1:h.x-.03,y1:h.y-.20,x2:g.x,y2:g.y-.16,t0:performance.now(),dur:420});
+   await wait(420);fx('fxNBola',g.x,g.y-.12,.92,75);
+   const dead=await hurtEnemy(val,'#ffe66d');
+   h.act=h.idle;if(dead)return;return afterHero()}
+  msg('Galileo menembak cahaya teleskop ke '+g.nama+'!');play(h,'gaTembak',120);await wait(480);
+  S.proj.push({kind:'beam',x1:h.x-.05,y1:h.y-.19,x2:g.x,y2:g.y-.17,t0:performance.now(),dur:380});
+  await wait(380);hitFx(g);
+  const dead=await hurtEnemy(val,'#d9b8ff');
+  h.act=h.idle;if(dead)return;return afterHero()}
+ if(a==='jurus'){
+  if(h.mp<h.mpCost){msg('MP '+h.name+' tidak cukup untuk '+h.jurus);S.busy=false;ui();return}
+  h.mp-=h.mpCost;msg(h.name+' merapal '+h.jurus+' ke '+g.nama+'!');ui();
+  const val=calcJurusDmg(h);
+  if(h.id==='albert'){const cast=play(h,'aCast',135);await wait(620);
+   fx('atom',g.x,g.y+.05,1.75,110,0,true);await wait(440);
+   const dead=await hurtEnemy(val,'#d9b8ff');
+   await cast;h.act=h.idle;if(dead)return;return afterHero()}
+  if(h.id==='isaac'){const cast=play(h,'iCast',150);await wait(500);
+   for(let i=0;i<16;i++)S.apples.push({x:g.x+(Math.random()-.5)*.13,y:-.05-Math.random()*.25,
+    v:.55+Math.random()*.35,rot:Math.random()*7,rs:(Math.random()-.5)*6,s:.028+Math.random()*.02});
+   fx('fxHujan',g.x,g.y-.12,1.15,110);
+   await wait(650);hitFx(g);await wait(350);hitFx(g);
+   const dead=await hurtEnemy(val,'#ffb3a0');
+   await cast;h.act=h.idle;if(dead)return;return afterHero()}
+  if(h.id==='nikola'){const cast=play(h,'nCast',135);
+   fx('fxNKumparan',h.x,h.y-.14,1.1,110,850);await wait(420);
+   fx('fxNRantai',(h.x+g.x)/2,(h.y+g.y)/2-.14,1.15,95);await wait(320);
+   fx('fxNBadai',g.x,g.y+.04,1.7,100,0,true);fx('fxNBola',g.x,g.y-.12,1.1,90);await wait(420);
+   const dead=await hurtEnemy(val,'#7ce8ff');
+   await cast;h.act=h.idle;if(dead)return;return afterHero()}
+  if(h.id==='thomas'){const cast=play(h,'tCast',140);
+   fx('fxNKumparan',h.x,h.y-.13,1.0,115,820);await wait(420);
+   for(let i=0;i<12;i++)S.bulbs.push({x:g.x+(Math.random()-.5)*.14,y:-.04-Math.random()*.24,
+    v:.58+Math.random()*.35,rot:Math.random()*7,rs:(Math.random()-.5)*6,s:.032+Math.random()*.018});
+   fx('fxNRantai',g.x,g.y-.15,1.2,100);await wait(520);
+   fx('fxNBola',g.x,g.y-.12,1.25,95);await wait(360);
+   const dead=await hurtEnemy(val,'#ffe66d');
+   await cast;h.act=h.idle;if(dead)return;return afterHero()}
+  const cast=play(h,'gaCast',150);
+  fx('fxBidik',g.x,g.y-.14,1.0,140,900);fx('fxPlanet',h.x,h.y-.13,1.05,140,900);
+  await wait(900);fx('fxMeteor',g.x,g.y+.05,1.9,110,0,true);await wait(440);
+  const dead=await hurtEnemy(val,'#ffd76a');
+  await cast;h.act=h.idle;if(dead)return;return afterHero()}
+ if(a==='item'){if(S.pot<=0||h.hp>=h.maxhp){msg(S.pot<=0?'Potion habis':'HP '+h.name+' sudah penuh');S.busy=false;ui();return}
+  S.pot--;const heal=Math.min(40,h.maxhp-h.hp);h.hp+=heal;msg(h.name+' minum potion');
+  dmg(h.x,h.y-.25,'+'+heal,'#aef29a');ui();await wait(700);return afterHero()}
+ if(a==='lari'){msg(h.name+' mencoba lari…');
+  play(h,h.tex.lompat,100);await move(h,h.home.x+.10,h.home.y,520,.08);
+  if(Math.random()<.7){S.over=true;S.result='flee';endt.textContent='BERHASIL LARI';ends.textContent='Tim ilmuwan kembali ke '+MAPS[E.map].nama+'.';again.textContent='Kembali ke Map';end.style.display='grid';ui();return}
+  msg('Gagal lari! '+MONSTER[S.kind].nama+' mengejar.');await move(h,h.home.x,h.home.y,460,.08);h.act=h.idle;return afterHero()}}
+document.querySelectorAll('#menu button').forEach(b=>{const on=()=>{document.querySelectorAll('#menu button').forEach(x=>x.classList.toggle('aktif',x===b));if(!S.busy&&!S.over)descAksi(b.dataset.a)};b.addEventListener('pointerenter',on);b.addEventListener('pointerdown',on);b.addEventListener('focus',on);b.onclick=()=>act(b.dataset.a)});
+// ketuk musuh untuk mengganti target serangan
+cv.addEventListener('pointerdown',e=>{if(E.mode!=='battle'||S.busy||S.over)return;
+ const r=stage.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ let best=-1,bd=1e9;S.enemies.forEach((en,i)=>{if(en.hp<=0)return;
+  const d=Math.hypot(en.x-x,(en.gy-.10)-y);if(d<bd){bd=d;best=i}});
+ if(best>=0&&bd<.16){S.target=best;
+  msg('Target: '+S.enemies[best].nama+' ('+Math.max(S.enemies[best].hp,0)+'/'+S.enemies[best].maxhp+' HP)');ui()}});
+// tombol sistem: x2 kecepatan, Auto, jeda
+const btnSpeed=document.getElementById('btnspeed'),btnAuto=document.getElementById('btnauto'),btnPause=document.getElementById('btnpause');
+btnSpeed.onclick=()=>{S.speed=S.speed===1?2:1;btnSpeed.classList.toggle('aktif',S.speed===2)};
+btnAuto.onclick=()=>{S.auto=!S.auto;btnAuto.classList.toggle('aktif',S.auto);maybeAuto()};
+btnPause.onclick=()=>{S.paused=!S.paused;btnPause.classList.toggle('aktif',S.paused);
+ if(S.paused){descTitle.textContent='Jeda';descBody.textContent='Pertarungan dijeda. Ketuk tombol jeda lagi untuk lanjut.'}};
+async function maybeAuto(){if(!S.auto||!S.started||S.busy||S.over||S.paused)return;
+ await wait(450);if(!S.auto||S.busy||S.over)return;const h=cur();
+ act(h.mp>=h.mpCost&&Math.random()<.55?'jurus':'serang')}
+again.onclick=()=>{if(S.result){enterExplore(S.result);return}
+ Object.assign(S,{pot:3+(E.potBonus||0),busy:false,over:false,fx:[],proj:[],apples:[],bulbs:[],phase:'hero',paused:false});
+ btnPause.classList.remove('aktif');
+ S.heroes.forEach(h=>{h.hp=h.maxhp;h.mp=h.maxmp;h.act=h.idle;h.f=0;h.x=h.home.x;h.y=h.home.y;h.gy=h.home.y});
+ computeTurnOrder();setupEnemies(S.kind,S.enemies.length||2);
+ end.style.display='none';msg('Giliran '+cur().name+' (SPD '+cur().spd+') — pilih aksi');descAksi('serang');ui();maybeAuto()};
+let t0=performance.now(),idleT=0;
+function draw(now){requestAnimationFrame(draw);if(!tex.jauh)return;const t=(now-t0)/1000;
+ idleT+=1;if(idleT%11===0)for(const c of[...S.heroes,...S.enemies])if(c.act.endsWith('Idle'))c.f=(c.f+1)%8;
+ const camX=Math.sin(t*.35)*6-px*18,camY=-py*10,shx=S.shake?(Math.random()-.5)*S.shake:0;if(S.shake>0)S.shake*=.82;
+ gl.clearColor(.35,.65,.85,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ layer(tex.jauh,1.06,camX*.08,camY*.05);
+ layer(tex.tengah,1.08,camX*.45,-H*.02+camY*.30);
+ quad(tex.lantai,-W*.03+camX+shx,0,W*1.06,H);
+ const stageH=Math.min(H,W*9/16);
+ const depth=c=>0.85+0.23*((c.gy-.50)/.30);
+ // ukuran badan konsisten: semua pahlawan basis sama, hanya skala kedalaman posisi
+ const sizeHero=c=>stageH*.259*depth(c),sizeEnemy=e=>stageH*.232*e.def.skala*depth(e);
+ const g=tgt(),sizeG=g?sizeEnemy(g):stageH*.232;
+ const all=[...S.heroes.map(h=>({c:h,size:sizeHero(h),hero:h})),
+  ...S.enemies.filter(e=>!e.dead).map(e=>({c:e,size:sizeEnemy(e),hero:null,enemy:e}))]
+  .sort((a,b)=>a.c.gy-b.c.gy);
+ for(const e of all){const c=e.c,active=e.hero&&S.heroes.indexOf(e.hero)===S.turn&&!S.over;
+  groundFx(c.x*W+camX+shx,c.y*H-e.size*.025,e.size*(e.hero?.526:.615),
+   e.hero?(active?1:.5):(S.enemies.indexOf(e.enemy)===S.target?1:.55))}
+ S.enemies.forEach((e,i)=>{const bar=S.ebarEls[i];if(!bar)return;
+  bar.style.left=(e.x*W+camX+shx)+'px';bar.style.top=(e.y*H-100*e.def.skala)+'px'});
+ for(const e of all){const c=e.c,alpha=e.hero&&e.hero.hp<=0?.4:1;
+  sprite(c.act,c.f,c.x*W+camX+shx,c.y*H,e.size,alpha)}
+ // efek strip
+ S.fx=S.fx.filter(f=>{if(!tex[f.tex])return false;
+  const el=now-f.t0;let fr;
+  if(f.loopMs){if(el>f.loopMs)return false;fr=Math.floor(el/f.ms)%8}
+  else{fr=Math.floor(el/f.ms);if(fr>7)return false}
+  const tall=f.tex==='atom'||f.tex==='fxMeteor';
+  const eh=sizeG*f.hRel,ew=eh*(tall?704/640:704/384);
+  const cx=f.x*W+camX+shx,cy=f.bottom?f.y*H-eh:f.y*H-eh/2,[u0,u1,v0,v1]=frameUV(fr);
+  quad(tex[f.tex],cx-ew/2,cy,ew,eh,u0,u1,1,v0,v1);return true});
+ // proyektil apel / cahaya / petir / bola lampu
+ S.proj=S.proj.filter(p=>{const k=(now-p.t0)/p.dur;if(k>=1)return false;
+  const x=(p.x1+(p.x2-p.x1)*k)*W+camX+shx;
+  const arc=(p.kind==='apel'||p.kind==='bohlam')?.09:.015;
+  const y=(p.y1+(p.y2-p.y1)*k-Math.sin(k*Math.PI)*arc)*H;
+  if(p.kind==='apel'){const s=stageH*.055;quadRot(tex.apel,x,y,s,s,k*9,1,1)}
+  else if(p.kind==='bohlam'){const s=stageH*.072;quadRot(tex.bohlam,x,y,s,s,k*10,1,1)}
+  else if(p.kind==='petir'&&tex.fxNProyektil){const eh=sizeG*.74,ew=eh*704/384,fr=Math.min(7,Math.floor(k*8)),[u0,u1,v0,v1]=frameUV(fr);
+   quad(tex.fxNProyektil,x-ew/2,y-eh/2,ew,eh,u0,u1,1,v0,v1)}
+  else{const eh=sizeG*.62,ew=eh*704/384,fr=Math.min(7,Math.floor(k*8)),[u0,u1,v0,v1]=frameUV(fr);
+   quad(tex.fxProyektil,x-ew/2,y-eh/2,ew,eh,u0,u1,1,v0,v1)}
+  return true});
+ // hujan apel Isaac & hujan bohlam Thomas
+ S.apples=S.apples.filter(ap=>{ap.y+=ap.v/60;ap.rot+=ap.rs/60;if(ap.y>(g?g.y:.62)+.03)return false;
+  const s=ap.s*stageH;quadRot(tex.apel,ap.x*W+camX+shx,ap.y*H,s,s,ap.rot,1,1);return true});
+ S.bulbs=S.bulbs.filter(ap=>{ap.y+=ap.v/60;ap.rot+=ap.rs/60;if(ap.y>(g?g.y:.62)+.03)return false;
+  const s=ap.s*stageH;quadRot(tex.bohlam,ap.x*W+camX+shx,ap.y*H,s,s,ap.rot,1,1);return true});
+ if(tex.daun)for(const L of leaves){L.y+=L.v/60;if(L.y>1.04){L.y=-.04;L.x=Math.random()}
+  const sway=Math.sin(t*L.sw+L.ph),sz=L.s*stageH,flutter=.35+.65*Math.abs(Math.cos(t*L.fl+L.ph));
+  quadRot(tex.daun,(L.x+sway*.012)*W+camX*.6,L.y*H,sz*flutter,sz,L.rot+Math.sin(t*L.sw*.8+L.ph)*.9+t*L.rs*.15,L.al,L.flip)}
+}
+// --- layar loading: progres dari byte aset yang benar-benar terunduh ---
+const loadingEl=document.getElementById('loading'),mulaiBtn=document.getElementById('mulai'),
+ loadFill=document.getElementById('loadfill'),loadPct=document.getElementById('loadpct'),
+ loadCount=document.getElementById('loadcount'),loadStatus=document.getElementById('loadstatus');
+const hudFiles=['hud-panel-bos.png','hud-chip.png','hud-rel-giliran.png','hud-kartu-pahlawan.png','hud-kartu-aktif.png',
+'hud-kotak-deskripsi.png','hud-panel-menu.png','hud-tombol.png','hud-tombol-aktif.png','hud-bingkai-berlian.png',
+'hud-bingkai-segienam.png','hud-bingkai-lingkaran.png','hud-bingkai-lingkaran-aktif.png','hud-ikon-pedang.png',
+'hud-ikon-atom.png','hud-ikon-potion.png','hud-ikon-lari.png','hud-ikon-cepat.png','hud-ikon-jeda.png',
+'hud-ikon-gelombang.png','hud-potret-albert.png','hud-potret-isaac.png','hud-potret-galileo.png','hud-potret-goblin.png',
+'potret-slime.png','potret-skull.png','potret-golem.png','potret-semut.png',
+'squad-potret-albert.png','squad-potret-newton.png','squad-potret-galileo.png','squad-potret-tesla.png',
+'squad-potret-curie.png','squad-potret-edison.png','squad-potret-archimedes.png','squad-potret-turing.png',
+'squad-potret-noether.png','squad-potret-maxwell.png','squad-potret-bohr.png','squad-potret-dirac.png',
+'squad-wajah-tesla.png','squad-wajah-edison.png',
+'squad-header.png','squad-tab-semua.png','squad-tab-ilmuwan.png','squad-tab-matematikawan.png','squad-tab-fisikawan.png',
+'squad-slot-kosong.png','squad-slot-kunci.png','squad-badge-check.png','squad-badge-kunci.png',
+'squad-podium.png','squad-gerbang.png','squad-btn-kembali.png','squad-btn-mulai.png','squad-panel-banner.png',
+'squad-ikon-hp.png','squad-ikon-mp.png','squad-ikon-atk.png','squad-ikon-def.png','squad-ikon-int.png','squad-ikon-spd.png',
+'squad-bar-track.png','squad-bar-hp.png','squad-bar-mp.png','squad-bar-atk.png','squad-bar-def.png','squad-bar-int.png','squad-bar-spd.png',
+'squad-badge-max.png','squad-badge-lvup.png','logo-edenia.png','title-bg-edenia2.jpg',
+'menu-logo.png','menu-hero3.png','menu-profil.png','menu-koin.png','menu-permata.png','menu-energi.png',
+'menu-ikon-surat.png','menu-ikon-lonceng.png','menu-ikon-hadiah.png','menu-ikon-teman.png','menu-ikon-atur.png',
+'menu-btn-lanjut.png','menu-btn-baru.png','menu-btn-galeri.png','menu-btn-atur.png','menu-btn-capaian.png',
+'menu-nav-beranda.png','menu-nav-squad.png','menu-nav-inventaris.png','menu-nav-skill.png','menu-nav-jurnal.png',
+'menu-nav-peta.png','menu-nav-misi.png','menu-panel-ungu.png','menu-panel-krem.png','menu-pita.png','menu-observatorium.jpg',
+'prolog-arsip.jpg','prolog-kristal-pecah.jpg','prolog-nara.jpg','prolog-misi.jpg'];
+const pixelFiles=["map-hutan-penuh.png", "map-tambang-kristal.png", "pixel-albert-lembar.png", "pixel-isaac-lembar.png", "pixel-galileo-lembar2.png", "pixel-nikola-lembar.png", "pixel-thomas-lembar2.png", "pixel-goblin-lembar.png", "pixel-slime-lembar.png", "pixel-skull-lembar2.png", "pixel-golem-lembar.png", "pixel-semut.png", "lembar-efek-atom.png", "lembar-efek-kilau.png", "lembar-ikon-atom.png", "lembar-ikon-buku.png", "lembar-ikon-joystick.png", "lembar-ikon-lari.png", "lembar-ikon-pedang.png", "lembar-ikon-pin.png", "lembar-ikon-petir.png", "lembar-ikon-roda.png", "lembar-ikon-seru.png", "lembar-ikon-tanya.png", "lembar-ikon-tas.png", "lembar-ikon-tim.png", "lembar-item-bunga.png", "lembar-item-ramuan-merah.png", "lembar-material-kristal.png", "lembar-panel-balon.png", "lembar-panel-lebar.png", "lembar-potret-albert.png", "lembar-potret-galileo.png", "lembar-potret-goblin.png", "lembar-potret-isaac.png", "lembar-quest-cincin.png", "lembar-quest-seru.png", "inv-ikon-tas-emas.png", "inv-tombol-bantuan.png", "inv-tombol-tutup.png", "inv-bar-koin.png", "inv-bar-permata.png", "inv-bar-energi.png", "inv-tab-item-aktif.png", "inv-tab-material.png", "inv-tab-peralatan.png", "inv-tab-aksesori.png", "inv-tab-kunci-quest.png", "inv-tab-lainnya.png", "inv-tab-semua.png", "inv-tab-pemulih.png", "inv-tab-buff.png", "inv-tab-bahan.png", "inv-tab-spesial.png", "inv-slot-ramuan-merah.png", "inv-slot-ramuan-biru.png", "inv-slot-ramuan-ungu.png", "inv-slot-ayam.png", "inv-slot-roti.png", "inv-slot-kristal-ungu.png", "inv-slot-batu.png", "inv-slot-kristal-biru.png", "inv-slot-atom.png", "inv-slot-gulungan.png", "inv-slot-daun.png", "inv-slot-bunga.png", "inv-slot-jamur.png", "inv-slot-bulu.png", "inv-slot-roda-gigi.png", "inv-slot-kosong-1.png", "inv-slot-tambah.png", "inv-panel-besar.png", "inv-panel-lebar-kecil.png", "inv-tombol-kurang.png", "inv-tombol-plus.png", "inv-tombol-ungu.png", "inv-tombol-emas.png", "inv-bar-kapasitas.png", "inv-pita-atom.png", "inv-lencana-atom.png"];
+const pix={};
+const totalAset=Object.keys(files).length+hudFiles.length+pixelFiles.length;
+let asetSelesai=0,byteSelesai=0,byteTotal=0,byteDiketahui=0,muatGagal=false;
+function updateLoad(){
+ const pakaiByte=byteDiketahui===totalAset&&byteTotal>0;
+ const pct=pakaiByte?Math.min(100,Math.floor(byteSelesai/byteTotal*100))
+                    :Math.floor(asetSelesai/totalAset*100);
+ loadFill.style.width=pct+'%';loadPct.textContent=pct+'%';
+ loadCount.textContent=asetSelesai+'/'+totalAset+' aset'}
+async function loadAll(){
+ // ukuran total dulu (HEAD) supaya persen byte akurat; bila gagal, persen dari jumlah aset
+ await Promise.all([...Object.values(files),...hudFiles,...pixelFiles].map(async f=>{
+  try{const r=await fetch(A+f,{method:'HEAD'});const n=+r.headers.get('content-length');
+   if(r.ok&&n>0){byteTotal+=n;byteDiketahui++}}catch(e){}}));
+ updateLoad();
+ await Promise.all([...Object.entries(files).map(async([k,v])=>{
+   await load(k,A+v,n=>{byteSelesai+=n;updateLoad()});
+   asetSelesai++;updateLoad()}),
+  ...hudFiles.map(async f=>{
+   const r=await fetch(A+f);if(!r.ok)throw new Error(f+' HTTP '+r.status);
+   const blob=await r.blob();byteSelesai+=blob.size;asetSelesai++;updateLoad()}),
+  ...pixelFiles.map(async f=>{
+   const r=await fetch(A+f);if(!r.ok)throw new Error(f+' HTTP '+r.status);
+   const blob=await r.blob();byteSelesai+=blob.size;
+   const url=URL.createObjectURL(blob);
+   await new Promise((res,rej)=>{const im=new Image();im.onload=()=>{pix[f]=im;res()};im.onerror=rej;im.src=url});
+   asetSelesai++;updateLoad()})])}
+loadAll().then(()=>{requestAnimationFrame(draw);
+  loadFill.style.width='100%';loadPct.textContent='100%';
+  loadStatus.textContent='Semua aset siap — ketuk Mulai untuk masuk layar judul.';
+  mulaiBtn.disabled=false;mulaiBtn.textContent='MULAI';mulaiBtn.classList.add('aktif')})
+ .catch(e=>{muatGagal=true;
+  loadStatus.textContent='Aset gagal dimuat — periksa koneksi lalu coba lagi.';
+  mulaiBtn.disabled=false;mulaiBtn.textContent='COBA LAGI';
+  msg('Aset gagal dimuat — periksa koneksi lalu muat ulang.')});
+mulaiBtn.onclick=async()=>{
+ if(mulaiBtn.disabled)return;
+ if(muatGagal){location.reload();return}
+ // fullscreen + kunci landscape harus diminta dari gestur ketuk ini
+ const el=document.documentElement;
+ try{if(el.requestFullscreen)await el.requestFullscreen({navigationUI:'hide'});
+     else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}
+ catch(e){try{if(el.requestFullscreen)await el.requestFullscreen()}catch(e2){}}
+ try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}
+ loadingEl.classList.add('sembunyi');
+ setTimeout(()=>loadingEl.remove(),450);
+ showTitle();resize()};
+
+// ===== mode eksplorasi pixel Hutan Newton =====
+const mapcv=document.getElementById('mapcv'),mx=mapcv.getContext('2d');
+mx.imageSmoothingEnabled=false;
+const mini=document.getElementById('minimap'),mnx=mini.getContext('2d');mnx.imageSmoothingEnabled=false;
+const E={mode:'explore',map:'hutan',x:715,y:600,dir:2,frame:0,moving:false,vx:0,vy:0,run:false,
+ monsters:[
+  {id:'goblin',map:'hutan',file:'pixel-goblin-lembar.png',nama:'Goblin Pentungan',x:1010,y:640,ax:950,bx:1080,alive:true,dir:1,pat:1,frame:0,skala:1},
+  {id:'slime',map:'hutan',file:'pixel-slime-lembar.png',nama:'Slime Ungu',x:1400,y:842,ax:1330,bx:1470,alive:true,dir:1,pat:1,frame:0,skala:.92},
+  {id:'skull',map:'hutan',file:'pixel-skull-lembar2.png',nama:'Skull Prajurit',x:790,y:168,ax:745,bx:835,alive:true,dir:0,pat:1,frame:0,skala:1},
+  {id:'golem',map:'hutan',file:'pixel-golem-lembar.png',nama:'Golem Kristal',x:245,y:232,ax:205,bx:300,alive:true,dir:2,pat:1,frame:0,skala:1.18},
+  {id:'semut',map:'hutan',file:'pixel-semut.png',nama:'Semut Robot',x:1450,y:470,ax:1390,bx:1510,alive:true,dir:1,pat:1,frame:0,skala:1.05},
+  {id:'golem',map:'tambang',file:'pixel-golem-lembar.png',nama:'Golem Kristal',x:640,y:215,ax:520,bx:760,alive:true,dir:2,pat:1,frame:0,skala:1.18},
+  {id:'skull',map:'tambang',file:'pixel-skull-lembar2.png',nama:'Skull Prajurit',x:1330,y:212,ax:1240,bx:1400,alive:true,dir:1,pat:1,frame:0,skala:1},
+  {id:'semut',map:'tambang',file:'pixel-semut.png',nama:'Semut Robot',x:1080,y:690,ax:980,bx:1180,alive:true,dir:1,pat:1,frame:0,skala:1.05},
+  {id:'slime',map:'tambang',file:'pixel-slime-lembar.png',nama:'Slime Ungu',x:1000,y:885,ax:900,bx:1120,alive:true,dir:1,pat:1,frame:0,skala:.92}],
+ active:null,hist:[{x:715,y:600,dir:2},{x:683,y:592,dir:2},{x:652,y:580,dir:2}],cool:0,doorCool:0,clock:8*60+24,last:performance.now(),anim:0,potBonus:0,kristal:0,jurusBuff:false,dust:[],daun:[]};
+const monsterDiMap=()=>E.monsters.filter(m=>m.map===E.map);
+function buildPartyHud(){
+ document.getElementById('partyhud').innerHTML=S.heroes.map((h,i)=>
+`<div class="partyrow"><img class="wajah" src="${POTRET[h.id]}" alt=""><b>${h.name}<small>Lv.5 · SPD ${h.spd}</small></b>
+<div class="bar"><div class="fill" id="exhp${i}" style="background:linear-gradient(180deg,#b6ff7a,#3ecf2e)"></div></div>
+<div class="bar"><div class="fill" id="exmp${i}" style="background:linear-gradient(180deg,#8fe3ff,#1e9bf0)"></div></div></div>`).join('')}
+buildPartyHud();
+function exUi(){S.heroes.forEach((h,i)=>{
+ const hp=document.getElementById('exhp'+i),mp=document.getElementById('exmp'+i);
+ if(hp)hp.style.width=Math.max(h.hp,0)/h.maxhp*100+'%';
+ if(mp)mp.style.width=h.mp/h.maxmp*100+'%'});
+ const sisa=monsterDiMap().filter(m=>m.alive).length,namaMap=MAPS[E.map].nama;
+ document.getElementById('missiontext').textContent=sisa?
+  (E.map==='hutan'?'Cari sumber energi anomali di hutan. ':'Jelajahi '+namaMap+'. ')+
+   sisa+' monster terlihat di jalur tanah!':
+  'Semua monster di '+namaMap+' dikalahkan. '+(E.map==='hutan'?
+   'Masuk terowongan tambang di barat laut untuk pindah map.':
+   'Masuk portal ungu di tenggara untuk kembali ke Hutan Newton.')}
+let toastT=0;function toast(t){const el=document.getElementById('extoast');el.textContent=t;el.style.opacity=1;
+ clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,2200)}
+function flash(cb){const f=document.getElementById('flash');f.style.opacity=.95;
+ setTimeout(()=>{if(cb)cb();f.style.opacity=0},190)}
+function enterExplore(result){
+ const m=E.active;
+ if(result==='win'&&m){m.alive=false;S.heroes.forEach(h=>{h.hp=Math.min(h.maxhp,h.hp+30);h.mp=h.maxmp})}
+ if(result==='lose')S.heroes.forEach(h=>{h.hp=h.maxhp;h.mp=h.maxmp});
+ if((result==='flee'||result==='lose')&&m){E.x=m.x-120;E.y=m.y+26;E.cool=performance.now()+3500}
+ S.result=null;S.over=false;S.busy=true;E.mode='explore';E.hist=[0,52,104,156,208].map(d=>({x:E.x-d,y:E.y,dir:E.dir}));
+ stage.classList.add('explore');end.style.display='none';exUi();ui();
+ if(result)toast(result==='win'?'Kembali ke '+MAPS[E.map].nama+' — '+(m?m.nama:'monster')+' dikalahkan!':'Kembali ke '+MAPS[E.map].nama)}
+function startBattle(m){if(E.mode!=='explore'||!m||!m.alive)return;E.mode='battle';E.active=m;
+ flash(()=>{stage.classList.remove('explore');
+  const jumlah=2+Math.floor(Math.random()*2);
+  Object.assign(S,{pot:3+(E.potBonus||0),busy:false,over:false,result:null,fx:[],proj:[],apples:[],bulbs:[],phase:'hero',paused:false});
+  E.potBonus=0;S.heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.act=h.idle;h.f=0;h.x=h.home.x;h.y=h.home.y;h.gy=h.home.y});
+  computeTurnOrder();setupEnemies(m.id,jumlah);end.style.display='none';
+  msg(jumlah+' '+m.nama+' menghadang! Giliran '+cur().name+' (SPD '+cur().spd+')');descAksi('serang');ui();maybeAuto()})}
+// joystick sentuh + keyboard
+const joy=document.getElementById('joy'),knob=document.getElementById('joyknob');let joyId=null;
+function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);
+ const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+ if(m<.16){dx=0;dy=0}E.vx=dx;E.vy=dy;
+ knob.style.transform=`translate(calc(-50% + ${dx*34}px),calc(-50% + ${dy*34}px))`}
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e);e.preventDefault()});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;E.vx=0;E.vy=0;knob.style.transform='translate(-50%,-50%)'};
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+const keys=new Set();
+addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+const LANDMARKS=[
+ {map:'hutan',x:705,y:596,r:70,msg:'Papan Arah: Barat Laut Terowongan Tambang · Utara Reruntuhan · Timur Observatorium.'},
+ {map:'hutan',x:365,y:646,r:75,msg:'Dermaga Danau Barat — air jernih dan tenang, angin menyegarkan party.'},
+ {map:'hutan',x:1460,y:214,r:80,msg:'Observatorium Galileo — teleskop raksasa memantau anomali langit.'},
+ {map:'hutan',x:1118,y:810,r:80,msg:'Plaza Reruntuhan Selatan — ukiran atom kuno bergetar lembut.'},
+ {map:'hutan',x:1562,y:762,r:75,msg:'Mulut Gua Kristal Biru — cahaya kristal memancar dari dalam.'},
+ {map:'tambang',x:1135,y:685,r:95,heal:true,msg:'Api Unggun Kemah — party beristirahat sejenak, HP & MP pulih penuh!'},
+ {map:'tambang',x:1124,y:532,r:80,msg:'Bengkel Kincir Air — tungku menyala, siap menempa kristal di pembaruan berikutnya.'},
+ {map:'tambang',x:1445,y:182,r:85,msg:'Reruntuhan Timur Laut — energi kristal tambang berpusat di altar ini.'}];
+document.getElementById('btnsword').onclick=()=>{
+ const m=monsterDiMap().filter(m=>m.alive).sort((a,b)=>
+  Math.hypot(E.x-a.x,E.y-a.y)-Math.hypot(E.x-b.x,E.y-b.y))[0];
+ if(m&&Math.hypot(E.x-m.x,E.y-m.y)<150){startBattle(m);return}
+ const lm=LANDMARKS.find(l=>l.map===E.map&&Math.hypot(E.x-l.x,E.y-l.y)<l.r);
+ if(lm){if(lm.heal){S.heroes.forEach(h=>{h.hp=h.maxhp;h.mp=h.maxmp});exUi();ui()}toast(lm.msg);return}
+ toast('Ayunkan pedang… tidak ada musuh di dekat sini.')};
+document.getElementById('btnatom').onclick=()=>toast('Energi atom berdenyut — sumber anomali ada di timur hutan.');
+const btnRun=document.getElementById('btnrun');
+btnRun.onclick=()=>{E.run=!E.run;btnRun.classList.toggle('aktif',E.run);toast(E.run?'Mode lari aktif':'Mode jalan')};
+document.querySelectorAll('#exmenu button[data-t]').forEach(b=>b.onclick=()=>toast(b.dataset.t));
+// ===== full map Balkhi: party di semua jalur tanah, rel, plaza, tangga, dan jembatan =====
+// koridor [x1,y1,x2,y2,lebar] ditelusuri ulang dari map-hutan-penuh.png (1672x941)
+const PATHS=[
+[135,168,205,212,36],[205,212,265,234,36],[265,234,345,238,36],[345,238,425,248,34],
+[425,248,500,288,36],[500,288,542,338,36],[542,338,554,398,36],[554,398,524,456,36],
+[524,456,556,522,36],[556,522,616,574,38],[616,574,705,596,40],
+[705,596,805,616,38],[805,616,925,642,38],[925,642,1065,642,38],[1065,642,1185,612,38],
+[1185,612,1302,558,38],[1302,558,1368,504,38],[1368,504,1460,476,38],[1460,476,1552,456,36],
+[1368,504,1285,456,36],[1285,456,1185,434,38],[1185,434,1105,404,36],[1105,404,1025,382,36],
+[1025,382,955,342,36],[955,342,895,302,36],[895,302,835,264,36],[835,264,802,218,34],
+[802,218,792,168,38],[792,168,725,166,44],[725,166,838,166,44],
+[1185,434,1268,402,36],[1268,402,1362,354,36],[1362,354,1404,284,36],[1404,284,1388,220,36],
+[1388,220,1462,214,38],[1388,220,1335,172,34],[1335,172,1282,162,30],[1335,172,1418,195,34],
+[1404,284,1418,360,34],[1418,360,1458,425,34],[1458,425,1460,476,36],
+[705,596,708,658,36],[708,658,748,708,34],[748,708,756,762,36],[756,762,722,838,38],
+[722,838,640,866,38],[640,866,548,864,38],[548,864,468,864,38],[468,864,388,856,36],
+[388,856,346,812,34],[346,812,344,746,34],[344,746,368,680,36],[368,680,432,626,38],
+[432,626,522,600,38],[522,600,616,574,38],
+[548,864,548,812,34],[548,812,530,788,32],
+[432,626,392,638,26],[392,638,354,650,24],
+[722,838,808,876,36],[808,876,866,872,32],[866,872,942,862,34],[942,862,1040,862,38],
+[1040,862,1158,854,38],[1158,854,1298,852,38],[1298,852,1422,838,38],[1422,838,1508,798,36],
+[1508,798,1568,762,34],
+[1120,854,1118,804,44],[1075,810,1160,810,42]];
+// penghalang ketat pada bodi portal, kristal dalam gua, dan batang pohon besar (jalur & tangga tetap terbuka)
+const BLOCKERS=[[526,738,30],[1594,722,22],[792,390,42]];
+// map kedua Tambang Kristal (ditelusuri ulang penuh: rel jembatan, reruntuhan NE,
+// lingkar luar kemah derek + cabang barat daya, jembatan kayu, bengkel, api unggun, portal ungu)
+const PATHS2=[
+[160,175,248,222,36],[248,222,368,214,36],[368,214,505,200,36],[505,200,650,210,36],
+[650,210,788,234,34],[788,234,872,250,32],[872,250,965,264,36],[965,264,1078,250,38],
+[1078,250,1185,262,38],[1185,262,1305,286,38],[1305,286,1396,284,38],
+[1396,284,1412,232,38],[1412,232,1445,182,46],[1380,192,1500,192,42],[1330,212,1412,212,38],
+[1396,284,1486,348,38],[1486,348,1518,434,38],[1518,434,1492,504,38],[1492,504,1390,524,38],
+[1390,524,1260,526,38],[1260,526,1124,532,38],[1124,532,996,566,38],[996,566,892,640,38],
+[892,640,776,690,38],
+[285,222,252,286,36],[252,286,208,348,36],[208,348,148,398,36],[148,398,148,476,36],
+[148,476,216,536,38],[216,536,332,596,38],[332,596,446,646,38],
+[216,522,340,496,36],[340,496,468,500,38],[468,500,554,492,36],
+[446,646,342,684,36],[342,684,232,718,36],[232,718,162,768,36],[162,768,140,806,34],
+[446,646,554,664,32],[554,664,666,678,34],[666,678,776,690,38],
+[1390,524,1452,582,36],[1452,582,1442,656,36],[1442,656,1396,722,36],[1396,722,1340,774,38],
+[1340,774,1422,786,38],[1422,786,1492,784,40],
+[996,566,1058,646,38],[1058,646,1135,702,38],[1135,702,1242,746,38],[1242,746,1340,774,38],
+[776,690,782,758,36],[782,758,860,816,36],[860,816,912,866,36],[912,866,998,884,38],
+[998,884,1138,856,38],[1138,856,1254,812,38],[1254,812,1340,774,38]];
+const BLOCKERS2=[[548,392,34],[332,425,32],[1105,412,58],[1358,442,36],[1288,588,38],[1175,616,20]];
+// dua map terhubung terowongan tambang: masuk terowongan di Hutan Newton
+// tiba di Tambang Kristal, kembali lewat portal ungu di tenggara map tambang
+const MAPS={
+ hutan:{nama:'Hutan Newton',file:'map-hutan-penuh.png',paths:PATHS,blockers:BLOCKERS,
+  pintu:{x:142,y:172,r:46,ke:'tambang',tx:290,ty:232,dir:2,
+   pesan:'Masuk terowongan — tiba di Tambang Kristal. Portal ungu di tenggara untuk kembali.'}},
+ tambang:{nama:'Tambang Kristal',file:'map-tambang-kristal.png',paths:PATHS2,blockers:BLOCKERS2,
+  pintu:{x:1495,y:765,r:50,ke:'hutan',tx:238,ty:230,dir:2,
+   pesan:'Masuk portal — kembali ke Hutan Newton.'}}};
+function pindahMap(pintu){if(E.mode!=='explore')return;E.mode='pindah';
+ flash(()=>{E.map=pintu.ke;E.x=pintu.tx;E.y=pintu.ty;E.dir=pintu.dir;E.vx=0;E.vy=0;
+  E.hist=[0,1,2,3,4].map(i=>({x:E.x-i*36,y:E.y-i*14,dir:E.dir}));
+  E.cool=performance.now()+2500;E.doorCool=performance.now()+1800;E.mode='explore';
+  document.getElementById('locname').textContent=MAPS[E.map].nama;exUi();
+  toast(pintu.pesan||('Tiba di '+MAPS[E.map].nama))})}
+function distSeg(x,y,a,b,c,d){const vx=c-a,vy=d-b,L=vx*vx+vy*vy||1;
+ let t=((x-a)*vx+(y-b)*vy)/L;t=Math.max(0,Math.min(1,t));
+ return Math.hypot(x-(a+vx*t),y-(b+vy*t))}
+function blocked(x,y){
+ if(x<20||x>1652||y<30||y>922)return true;
+ const mp=MAPS[E.map];
+ if(mp.blockers.some(b=>Math.hypot(x-b[0],y-b[1])<b[2]))return true;
+ return !mp.paths.some(p=>distSeg(x,y,p[0],p[1],p[2],p[3])<=p[4])}
+// gerakan halus dengan sliding/bantuan arah di sudut koridor agar tidak nyangkut
+function tryMove(vx,vy,sp){
+ const nx=E.x+vx*sp,ny=E.y+vy*sp;
+ if(!blocked(nx,ny)){E.x=nx;E.y=ny;return}
+ const okX=!blocked(nx,E.y),okY=!blocked(E.x,ny);
+ if(okX||okY){if(okX)E.x=nx;if(okY)E.y=ny;return}
+ const base=Math.atan2(vy,vx);
+ for(const deg of[25,-25,48,-48,68,-68]){
+  const a=base+deg*Math.PI/180,tx=E.x+Math.cos(a)*sp*.82,ty=E.y+Math.sin(a)*sp*.82;
+  if(!blocked(tx,ty)){E.x=tx;E.y=ty;return}}}
+function followerPos(back){let d=0;for(let i=1;i<E.hist.length;i++){
+  d+=Math.hypot(E.hist[i].x-E.hist[i-1].x,E.hist[i].y-E.hist[i-1].y);
+  if(d>=back)return E.hist[i]}return E.hist[E.hist.length-1]||{x:E.x-40,y:E.y,dir:E.dir}}
+const PICKUP=[{map:'hutan',file:'lembar-item-ramuan-merah.png',x:920,y:632,nama:'Ramuan HP'},
+ {map:'hutan',file:'lembar-material-kristal.png',x:1260,y:840,nama:'Kristal Ungu'},
+ {map:'hutan',file:'lembar-item-bunga.png',x:548,y:492,nama:'Bunga Liar'},
+ {map:'tambang',file:'lembar-item-ramuan-merah.png',x:470,y:500,nama:'Ramuan HP'},
+ {map:'tambang',file:'lembar-material-kristal.png',x:1400,y:215,nama:'Kristal Ungu'}]
+ .map(p=>({...p,taken:false}));
+function drawSprite(img,dir,frame,x,y,bob=0,lean=0,skala=1){
+ mx.fillStyle='rgba(20,40,18,.35)';mx.beginPath();mx.ellipse(x,y-3,24*skala,8*skala,0,0,7);mx.fill();
+ if(!img)return;mx.save();mx.translate(x,y);if(lean)mx.rotate(lean);
+ const cw=img.width/4;mx.drawImage(img,frame*cw,dir*80,cw,80,-cw/2*skala,(-74+bob)*skala,cw*skala,80*skala);mx.restore()}
+function drawPlace(o,camx,camy){
+ const img=pix[o.file];if(!img)return;const s=o.skala||1,w=img.width*s,h=img.height*s;
+ const dx=o.x-camx-w/2,dy=o.y-camy+(o.offsetY||0)*s-h;
+ if(dx+w<-40||dx>894||dy+h<-40||dy>520)return;
+ mx.drawImage(img,dx,dy,w,h)}
+const kilauAir=[];for(let i=0;i<70;i++){const r=Math.sin(i*127.1)*43758.5,f=r-Math.floor(r),
+ r2=Math.sin(i*311.7)*12543.8,g=r2-Math.floor(r2);
+ kilauAir.push({x:1120+f*170,y:g*380,p:i*.7},{x:1010+f*230,y:510+g*330,p:i*1.3})}
+let vig=null,miniT=0;
+// ===== EDENIA: judul, prolog, kesulitan, pengaturan, simpanan =====
+const SAVE_KEY='edenia-save-v1',SET_KEY='edenia-settings-v1';
+let pengaturan={teks:24,partikel:true};
+try{Object.assign(pengaturan,JSON.parse(localStorage.getItem(SET_KEY)||'{}'))}catch(e){}
+let profil={level:12,exp:65,koin:24750,permata:320,energi:120,energiMaks:120};
+let squadAwal=false,dariJudul=false,prologIdx=0,prologTimer=null,prologSelesaiKetik=true;
+const titleEl=document.getElementById('title'),prologEl=document.getElementById('prolog');
+function simpanPengaturan(){try{localStorage.setItem(SET_KEY,JSON.stringify(pengaturan))}catch(e){}}
+function bacaSave(){try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(e){return null}}
+function saveGame(){
+ if(!S.heroes.length)return;
+ const data={v:1,kesulitan,squadIds:S.squadIds,
+  vitals:Object.fromEntries(S.heroes.map(h=>[h.id,{hp:h.hp,mp:h.mp}])),
+  map:E.map,x:E.x,y:E.y,dir:E.dir,pot:S.pot,kristal:E.kristal,
+  monsters:E.monsters.map(m=>m.alive),profil,waktu:Date.now()};
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify(data))}catch(e){}
+ refreshTitle()}
+function refreshTitle(){
+ const s=bacaSave(),btn=document.getElementById('btnlanjut'),info=document.getElementById('lanjutinfo');
+ btn.disabled=!s;
+ info.textContent=s?((s.map==='tambang'?'Tambang Kristal':'Hutan Newton')+' · '+s.kesulitan+' · Squad '+s.squadIds.length+'/3')
+                   :'Belum ada data simpanan';
+ const pr=(s&&s.profil)?s.profil:profil;
+ document.getElementById('profillevel').textContent='Lv.'+pr.level;
+ document.getElementById('profilexp').style.width=Math.max(0,Math.min(100,pr.exp))+'%';
+ document.getElementById('uangkoin').textContent=Number(pr.koin).toLocaleString('id-ID');
+ document.getElementById('uangpermata').textContent=pr.permata;
+ document.getElementById('uangenergi').textContent=pr.energi+'/'+pr.energiMaks;
+ const box=document.getElementById('titlesparks');box.innerHTML='';
+ if(pengaturan.partikel)for(let i=0;i<26;i++){const sp=document.createElement('i');sp.className='spark';
+  sp.style.left=(4+Math.random()*92)+'%';sp.style.bottom=(8+Math.random()*45)+'%';
+  sp.style.animationDuration=(3.5+Math.random()*4)+'s';sp.style.animationDelay=(-Math.random()*5)+'s';box.appendChild(sp)}}
+function showTitle(){prologEl.classList.remove('buka');closeSquad();refreshTitle();titleEl.classList.add('buka')}
+function resetPermainanBaru(){
+ kesulitan=kesulitan||'Normal';profil={level:1,exp:0,koin:500,permata:20,energi:120,energiMaks:120};S.pot=3;E.map='hutan';E.x=715;E.y=600;E.dir=2;E.kristal=0;E.potBonus=0;E.jurusBuff=false;
+ E.monsters.forEach(m=>m.alive=true);E.hist=[{x:715,y:600,dir:2},{x:683,y:592,dir:2},{x:652,y:580,dir:2}];
+ applySquad(['albert','isaac','galileo'],true)}
+function lanjutkanGame(){
+ const s=bacaSave();if(!s)return;
+ kesulitan=s.kesulitan||'Normal';S.pot=s.pot??3;E.map=s.map||'hutan';E.x=s.x??715;E.y=s.y??600;E.dir=s.dir??2;
+ E.kristal=s.kristal||0;if(s.profil)profil=Object.assign({},profil,s.profil);E.hist=[0,52,104].map(d=>({x:E.x-d,y:E.y,dir:E.dir}));
+ if(Array.isArray(s.monsters))E.monsters.forEach((m,i)=>m.alive=s.monsters[i]!==false);
+ applySquad((s.squadIds||['albert','isaac','galileo']).filter(id=>ROSTER_BY_ID[id]?.playable),true);
+ S.heroes.forEach(h=>{const v=s.vitals?.[h.id];if(v){h.hp=Math.max(1,Math.min(h.maxhp,v.hp));h.mp=Math.max(0,Math.min(h.maxmp,v.mp))}});
+ buildPartyHud();exUi();titleEl.classList.remove('buka');S.started=true;enterExplore();
+ toast('Petualangan dilanjutkan — '+(E.map==='tambang'?'Tambang Kristal':'Hutan Newton'))}
+const PROLOG=[
+ {bg:'assets/prolog-arsip.jpg',who:'Arsip Agung',text:'Di Edenia, semua penemuan manusia dijaga di Arsip Agung. Cahayanya berasal dari Kristal Pengetahuan, sumber ingatan para ilmuwan sepanjang zaman.'},
+ {bg:'assets/prolog-kristal-pecah.jpg',who:'Kepala Arsip Luma',text:'Malam itu Entropia menyerang. Kristal Pengetahuan pecah menjadi tujuh Pecahan Prisma, dan Kabut Lupa menyebar ke hutan, tambang, dan desa.'},
+ {bg:'assets/prolog-kristal-pecah.jpg',who:'Kabut Lupa',text:'Monster yang tersentuh kabut kehilangan kendali. Nama para ilmuwan mulai terhapus dari halaman arsip, satu demi satu…'},
+ {bg:'assets/prolog-nara.jpg',who:'Nara Aksara',text:'Namaku Nara Aksara, penjaga muda Arsip Agung. Buku Squad ini memilihku untuk memanggil kembali para ilmuwan dan memimpin mereka.'},
+ {bg:'assets/prolog-misi.jpg',who:'Nara Aksara',text:'Tugasku jelas: bentuk squad berisi tiga ilmuwan, temukan tujuh Pecahan Prisma, selamatkan Kepala Arsip Luma, lalu hadapi Profesor Nol dan Entropia.'},
+ {bg:'assets/prolog-arsip.jpg',who:'Buku Squad',text:'Pilih tiga ilmuwan pertamamu. Petualangan Chapter 1 dimulai di Hutan Newton!'}];
+function ketikProlog(){
+ const sc=PROLOG[prologIdx],el=document.getElementById('prologtext');
+ document.getElementById('prologbg').src=sc.bg;
+ document.getElementById('prologspeaker').textContent=sc.who;
+ document.getElementById('prologdots').innerHTML=PROLOG.map((_,i)=>`<i class="${i===prologIdx?'aktif':''}"></i>`).join('');
+ document.getElementById('prologback').disabled=prologIdx===0;
+ document.getElementById('prolognext').textContent=prologIdx===PROLOG.length-1?'Pilih Squad ›':'Lanjut ›';
+ clearInterval(prologTimer);let i=0;el.textContent='';prologSelesaiKetik=false;
+ prologTimer=setInterval(()=>{i++;el.textContent=sc.text.slice(0,i);
+  if(i>=sc.text.length){clearInterval(prologTimer);prologSelesaiKetik=true}},pengaturan.teks)}
+function mulaiProlog(){titleEl.classList.remove('buka');prologIdx=0;prologEl.classList.add('buka');ketikProlog()}
+function selesaiProlog(){clearInterval(prologTimer);prologEl.classList.remove('buka');squadAwal=true;openSquad()}
+function prologLanjut(){
+ if(!prologSelesaiKetik){clearInterval(prologTimer);
+  document.getElementById('prologtext').textContent=PROLOG[prologIdx].text;prologSelesaiKetik=true;return}
+ if(prologIdx<PROLOG.length-1){prologIdx++;ketikProlog()}else selesaiProlog()}
+document.getElementById('btnlanjut').onclick=lanjutkanGame;
+document.getElementById('btnbaru').onclick=()=>document.getElementById('modalsulit').classList.add('buka');
+
+// ===== menu utama EDENIA (aset lembar Balkhi) =====
+function bukaModalMenu(judul,sub,isi){
+ document.getElementById('menujudu').textContent=judul;
+ document.getElementById('menusub').textContent=sub;
+ document.getElementById('menuisi').innerHTML=isi;
+ document.getElementById('modalmenu').classList.add('buka')}
+document.getElementById('menututup').onclick=()=>document.getElementById('modalmenu').classList.remove('buka');
+function barisMenu(img,judul,ket){return `<div class="baris">${img?`<img src="${img}" alt="">`:''}<div><b>${judul}</b><span>${ket}</span></div></div>`}
+function bukaGaleri(){dariJudul=true;squadAwal=false;openSquad()}
+document.getElementById('btngaleri').onclick=bukaGaleri;
+document.getElementById('btncapaian').onclick=()=>{
+ const sv=bacaSave(),kalah=sv?sv.monsters.filter(m=>!m).length:0,kris=sv?sv.kristal||0:0;
+ const cap=[['Langkah Pertama','Mulai Permainan Baru dan selesaikan prolog.',!!sv],
+  ['Pembentuk Squad','Pilih 3 ilmuwan untuk squad aktif.',!!sv],
+  ['Pemburu Monster','Kalahkan 1 monster di map. ('+kalah+' terkalahkan)',kalah>=1],
+  ['Penjaga Hutan Newton','Kalahkan 5 monster. ('+kalah+'/5)',kalah>=5],
+  ['Pengumpul Kristal','Kumpulkan Kristal Ungu dari map. ('+kris+' terkumpul)',kris>=1],
+  ['Pecahan Prisma Pertama','Temukan Pecahan Prisma di akhir Chapter 1.',false]];
+ bukaModalMenu('Pencapaian','Kemajuanmu sebagai penjaga Arsip Agung.',
+  cap.map(([j,k,ok])=>barisMenu(ok?'assets/menu-ikon-info.png':'assets/menu-ikon-tanya.png',
+   (ok?'✓ ':'🔒 ')+j,k)).join(''))};
+document.getElementById('btnprofil').onclick=()=>{
+ const sv=bacaSave(),pr=(sv&&sv.profil)?sv.profil:profil;
+ bukaModalMenu('Nara Aksara','Penjaga muda Arsip Agung, pemegang Buku Squad.',
+  barisMenu('assets/menu-profil.png','Level '+pr.level+' · EXP '+pr.exp+'%',
+   'Memimpin 3 ilmuwan untuk mengumpulkan 7 Pecahan Prisma dan mengalahkan Kabut Lupa.')
+  +barisMenu('assets/menu-koin.png','Koin '+Number(pr.koin).toLocaleString('id-ID'),'Mata uang untuk item dan perbekalan.')
+  +barisMenu('assets/menu-permata.png','Permata Prisma '+pr.permata,'Kristal langka dari reruntuhan Edenia.')
+  +barisMenu('assets/menu-energi.png','Energi '+pr.energi+'/'+pr.energiMaks,'Dipakai untuk menjelajah dan bertarung.'))};
+document.querySelectorAll('[data-uang]').forEach(b=>b.onclick=()=>{
+ const sv=bacaSave(),pr=(sv&&sv.profil)?sv.profil:profil,k=b.dataset.uang;
+ const info={koin:['Koin','Saldo koinmu '+Number(pr.koin).toLocaleString('id-ID')+'. Kalahkan monster dan selesaikan misi untuk menambahnya.','assets/menu-koin.png'],
+  permata:['Permata Prisma','Permata Prisma milikmu '+pr.permata+'. Didapat dari kristal reruntuhan dan pencapaian.','assets/menu-permata.png'],
+  energi:['Energi','Energimu '+pr.energi+'/'+pr.energiMaks+'. Beristirahatlah untuk memulihkannya.','assets/menu-energi.png']}[k];
+ bukaModalMenu(info[0],'',barisMenu(info[2],info[0],info[1]))});
+document.querySelectorAll('[data-ikon]').forEach(b=>b.onclick=()=>{
+ const info={surat:['Surat','Surat dari Kepala Arsip Luma: “Nara, kumpulkan Pecahan Prisma sebelum Kabut Lupa menghapus nama para ilmuwan.”','assets/menu-ikon-surat.png'],
+  lonceng:['Pemberitahuan','Monster terlihat berpatroli di Hutan Newton dan Tambang Kristal. Waspadalah di jalur tanah.','assets/menu-ikon-lonceng.png'],
+  hadiah:['Hadiah','Hadiah harian penjaga arsip: Ramuan HP dan Kristal Ungu menunggumu di inventaris.','assets/menu-ikon-hadiah.png'],
+  teman:['Teman','Para ilmuwan yang sudah bergabung: Albert, Newton, Galileo, Tesla, dan Edison. Tujuh lainnya segera hadir.','assets/menu-ikon-teman.png']}[b.dataset.ikon];
+ bukaModalMenu(info[0],'',barisMenu(info[2],info[0],info[1]))});
+document.getElementById('btnaturikon').onclick=bukaPengaturan;
+document.querySelectorAll('#titlenav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#titlenav button').forEach(x=>x.classList.toggle('aktif',x===b));
+ const nav=b.dataset.nav;
+ if(nav==='beranda')return;
+ if(nav==='squad'){bukaGaleri();return}
+ if(nav==='inventaris'){invRender();invEl.classList.add('buka');return}
+ if(nav==='skill'){
+  bukaModalMenu('Skill Squad','Jurus para ilmuwan yang siap bertarung.',
+   ROSTER.filter(r=>r.playable).map(r=>barisMenu(r.card,r.full+' — '+r.jurus+' ('+r.mpCost+' MP)',r.jurusDesc)).join(''));return}
+ if(nav==='jurnal'){
+  bukaModalMenu('Jurnal','Catatan perjalanan Nara Aksara.',
+   barisMenu('assets/menu-ikon-info.png','Prolog · Pecahnya Kristal','Entropia memecah Kristal Pengetahuan menjadi 7 Pecahan Prisma dan Kabut Lupa menyebar.')
+   +barisMenu('assets/menu-ikon-info.png','Chapter 1 · Hutan Newton','Bentuk squad berisi 3 ilmuwan, ikuti jalur tanah, dan cari Pecahan Prisma pertama.')
+   +barisMenu('assets/menu-ikon-info.png','Tambang Kristal','Masuk terowongan untuk pindah map; portal ungu membawamu kembali.'));return}
+ if(nav==='peta'){
+  const sv=bacaSave();
+  bukaModalMenu('Peta Edenia','Lokasi yang sudah terbuka.',
+   '<img class="petaimg" src="assets/menu-observatorium.jpg" alt="Observatorium Galileo">'
+   +barisMenu('','Hutan Newton','Chapter 1 — gerbang atom, observatorium, sungai, dan terowongan tambang.'+(sv&&sv.map!=='tambang'?' Kamu di sini.':''))
+   +barisMenu('','Tambang Kristal','Map kedua lewat terowongan — rel kereta, rumah lampu, dan portal ungu.'+(sv&&sv.map==='tambang'?' Kamu di sini.':'')));return}
+ if(nav==='misi'){
+  const sv=bacaSave(),sisa=sv?sv.monsters.filter(m=>m).length:E.monsters.filter(m=>m.alive).length;
+  bukaModalMenu('Misi Utama','Chapter 1 · Hutan Newton',
+   barisMenu('assets/menu-ikon-surat.png','Cari Pecahan Prisma pertama','Ikuti jalur tanah Hutan Newton dan waspadai monster yang berpatroli.')
+   +barisMenu('assets/menu-ikon-lonceng.png','Monster tersisa: '+sisa,'Ketemu monster berarti bertarung melawan 2–3 ekor sejenis.')
+   +barisMenu('assets/menu-ikon-hadiah.png','Hadiah misi','Kristal Ungu dan item pemulih dari monster yang dikalahkan.'));return}
+});
+document.getElementById('sulitbatal').onclick=()=>document.getElementById('modalsulit').classList.remove('buka');
+document.querySelectorAll('[data-sulit]').forEach(b=>b.onclick=()=>{
+ kesulitan=b.dataset.sulit;document.getElementById('modalsulit').classList.remove('buka');
+ resetPermainanBaru();mulaiProlog()});
+document.getElementById('prolognext').onclick=e=>{e.stopPropagation();prologLanjut()};
+document.getElementById('prologback').onclick=e=>{e.stopPropagation();
+ if(prologIdx>0){prologIdx--;ketikProlog()}};
+document.getElementById('prologskip').onclick=e=>{e.stopPropagation();selesaiProlog()};
+prologEl.onclick=prologLanjut;
+function renderPengaturan(){
+ document.querySelectorAll('#aturteks button').forEach(b=>b.classList.toggle('aktif',+b.dataset.teks===pengaturan.teks));
+ document.querySelectorAll('#aturpartikel button').forEach(b=>b.classList.toggle('aktif',(b.dataset.partikel==='1')===!!pengaturan.partikel))}
+function bukaPengaturan(){renderPengaturan();document.getElementById('modalatur').classList.add('buka')}
+document.getElementById('btnaturjudul').onclick=bukaPengaturan;
+document.getElementById('btnatur').onclick=bukaPengaturan;
+document.getElementById('aturtutup').onclick=()=>document.getElementById('modalatur').classList.remove('buka');
+document.querySelectorAll('#aturteks button').forEach(b=>b.onclick=()=>{
+ pengaturan.teks=+b.dataset.teks;simpanPengaturan();renderPengaturan()});
+document.querySelectorAll('#aturpartikel button').forEach(b=>b.onclick=()=>{
+ pengaturan.partikel=b.dataset.partikel==='1';simpanPengaturan();renderPengaturan();refreshTitle()});
+document.getElementById('aturfullscreen').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();
+ else await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
+ try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){}};
+document.getElementById('aturhapus').onclick=()=>{
+ try{localStorage.removeItem(SAVE_KEY)}catch(e){}refreshTitle();toast('Data simpanan dihapus')};
+setInterval(()=>{if(S.started&&E.mode==='explore')saveGame()},5000);
+refreshTitle();
+
+function drawExplore(now){
+ 
+requestAnimationFrame(drawExplore);
+ if(E.mode!=='explore'||!S.started)return;
+ const dt=Math.min(.05,(now-E.last)/1000);E.last=now;
+ let vx=E.vx,vy=E.vy;
+ if(keys.has('arrowleft')||keys.has('a'))vx-=1;if(keys.has('arrowright')||keys.has('d'))vx+=1;
+ if(keys.has('arrowup')||keys.has('w'))vy-=1;if(keys.has('arrowdown')||keys.has('s'))vy+=1;
+ const m=Math.hypot(vx,vy);E.moving=m>.12;
+ if(E.moving){vx/=Math.max(m,1);vy/=Math.max(m,1);
+  E.dir=Math.abs(vx)>Math.abs(vy)?(vx<0?1:2):(vy<0?3:0);
+  const sp=(E.run?265:165)*dt;
+  tryMove(vx,vy,sp);
+  E.anim+=dt*(E.run?13:8);E.frame=Math.floor(E.anim)%4;
+  if(E.run&&Math.random()<.5)E.dust.push({x:E.x-vx*16,y:E.y-4,vx:-vx*22,vy:-14-Math.random()*12,t:0});
+  if(!E.hist.length||Math.hypot(E.x-E.hist[0].x,E.y-E.hist[0].y)>3)
+   E.hist.unshift({x:E.x,y:E.y,dir:E.dir});
+  if(E.hist.length>320)E.hist.pop();
+  E.clock+=dt*.25;
+  const hh=String(Math.floor(E.clock/60)%24).padStart(2,'0'),mm=String(Math.floor(E.clock%60)).padStart(2,'0');
+  document.getElementById('exclock').textContent=hh+':'+mm;
+ }else E.frame=0;
+ // monster pixel patroli di jalurnya, menghadap party saat dekat
+ monsterDiMap().forEach(g=>{if(!g.alive)return;
+  g.x+=g.pat*30*dt;if(g.x>g.bx)g.pat=-1;if(g.x<g.ax)g.pat=1;
+  g.dir=g.pat<0?1:2;g.frame=Math.floor(now/200)%4;
+  if(Math.hypot(E.x-g.x,E.y-g.y)<170)g.dir=E.x<g.x?1:2});
+ PICKUP.forEach(p=>{if(p.map!==E.map||p.taken||Math.hypot(E.x-p.x,E.y-p.y)>44)return;p.taken=true;
+  if(p.nama==='Ramuan HP'){E.potBonus++;toast('Ramuan HP didapat — Item pertarungan berikutnya +1')}
+  else if(p.nama==='Kristal Ungu'){E.kristal++;toast('Kristal Ungu didapat — material tersimpan ('+E.kristal+')')}
+  else toast('Bunga Liar didapat — masuk inventori')});
+ const camx=Math.max(0,Math.min(1672-854,E.x-400)),camy=Math.max(0,Math.min(941-480,E.y-265));
+ const tanah=pix[MAPS[E.map].file];
+ if(tanah)mx.drawImage(tanah,camx,camy,854,480,0,0,854,480);
+ else{mx.fillStyle='#79b84a';mx.fillRect(0,0,854,480);
+  // pengaman: muat ulang map langsung bila asetnya belum ada di memori
+  const mf=MAPS[E.map].file;
+  if(!pix[mf+'#muat']||now-pix[mf+'#muat']>5000){pix[mf+'#muat']=now;const im=new Image();
+   im.onload=()=>{pix[mf]=im};im.onerror=()=>{};
+   im.src='assets/'+mf}}
+ const cincin=pix['lembar-quest-cincin.png'];
+ if(cincin){const pulse=1+Math.sin(now/300)*.08;
+  monsterDiMap().forEach(g=>{if(!g.alive)return;mx.globalAlpha=.85;
+   mx.drawImage(cincin,g.x-camx-46*pulse,g.y-camy-20*pulse,92*pulse,40*pulse);mx.globalAlpha=1});
+  // cincin penanda pintu pindah map (mulut terowongan / portal ungu)
+  const pintu=MAPS[E.map].pintu;mx.globalAlpha=.9;
+  mx.drawImage(cincin,pintu.x-camx-52*pulse,pintu.y-camy-8*pulse,104*pulse,45*pulse);
+  mx.globalAlpha=1;
+  const pinPintu=pix['lembar-ikon-pin.png'];
+  if(pinPintu)mx.drawImage(pinPintu,pintu.x-camx-15,pintu.y-camy-92+Math.sin(now/300)*4,30,38)}
+ PICKUP.forEach((p,i)=>{if(p.map!==E.map||p.taken)return;const bob=Math.sin(now/340+i*2)*4;
+  mx.fillStyle='rgba(20,40,18,.3)';mx.beginPath();mx.ellipse(p.x-camx,p.y-camy-2,17,6,0,0,7);mx.fill();
+  const img=pix[p.file];if(img)mx.drawImage(img,p.x-camx-22,p.y-camy-52+bob,44,44);
+  const kl=pix['lembar-efek-kilau.png'];if(kl&&Math.sin(now/260+i)>0)
+   mx.drawImage(kl,p.x-camx+8,p.y-camy-66+bob,26,26)});
+ // party 3 sprite mengikuti pemimpin sesuai Squad Aktif + monster, urut posisi kaki
+ const idleBob=E.moving?0:Math.sin(now/420)*1.6;
+ const lean=E.moving&&E.run?(E.dir===1?-.07:E.dir===2?.07:0):0;
+ const drawList=[];
+ S.heroes.forEach((h,i)=>{
+  const pos=i===0?{x:E.x,y:E.y,dir:E.dir}:followerPos(i*52);
+  drawList.push({sortY:pos.y,ent:{img:pix[h.pixel],x:pos.x,y:pos.y,dir:pos.dir,hero:i===0}})});
+ monsterDiMap().forEach(g=>{if(g.alive)drawList.push({sortY:g.y,
+  ent:{img:pix[g.file],x:g.x,y:g.y,dir:g.dir,monster:g}})});
+ drawList.sort((a,b)=>a.sortY-b.sortY).forEach(d=>{const e=d.ent;
+  drawSprite(e.img,e.dir,e.monster?e.monster.frame:E.moving?E.frame:0,
+   e.x-camx,e.y-camy,e.monster?0:idleBob,e.hero?lean:0,e.monster?e.monster.skala:1)});
+ E.dust=E.dust.filter(p=>(p.t+=dt)<.55);
+ E.dust.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;
+  mx.fillStyle=`rgba(232,214,178,${.5*(1-p.t/.55)})`;
+  mx.beginPath();mx.arc(p.x-camx,p.y-camy,4+p.t*10,0,7);mx.fill()});
+ const seru=pix['lembar-ikon-seru.png'];
+ if(seru)monsterDiMap().forEach(g=>{if(g.alive)mx.drawImage(seru,g.x-camx-16,
+  g.y-camy-112+Math.sin(now/260)*4,32,38)});
+ if(E.daun.length<16)for(let i=E.daun.length;i<16;i++)
+  E.daun.push({x:Math.random()*854,y:Math.random()*480,p:Math.random()*7,s:20+Math.random()*22});
+ E.daun.forEach(d=>{d.y+=d.s*dt;d.x+=Math.sin(now/600+d.p)*22*dt-9*dt;
+  if(d.y>492){d.y=-12;d.x=Math.random()*854}if(d.x<-14)d.x=868;
+  mx.save();mx.translate(d.x,d.y);mx.rotate(now/500+d.p);
+  mx.fillStyle=d.p>3.5?'rgba(249,168,212,.85)':'rgba(132,204,22,.8)';
+  mx.fillRect(-4,-2,8,4);mx.restore()});
+ if(!vig){vig=mx.createRadialGradient(427,240,300,427,240,560);
+  vig.addColorStop(0,'rgba(20,10,40,0)');vig.addColorStop(1,'rgba(20,10,40,.30)')}
+ mx.fillStyle=vig;mx.fillRect(0,0,854,480);
+ if(now-miniT>180){miniT=now;if(tanah)mnx.drawImage(tanah,0,0,196,104);
+  const pt=MAPS[E.map].pintu;
+  mnx.fillStyle='#38bdf8';mnx.beginPath();mnx.arc(pt.x/1672*196,pt.y/941*104,4.5,0,7);mnx.fill();
+  mnx.strokeStyle='#fff';mnx.lineWidth=1.2;mnx.stroke();
+  mnx.fillStyle='#ffc93c';mnx.beginPath();mnx.arc(E.x/1672*196,E.y/941*104,4,0,7);mnx.fill();
+  mnx.strokeStyle='#000';mnx.stroke();
+  const pin=pix['lembar-ikon-pin.png'];
+  monsterDiMap().forEach(g=>{if(!g.alive)return;
+   if(pin)mnx.drawImage(pin,g.x/1672*196-7,g.y/941*104-18,14,18);
+   else{mnx.fillStyle='#ff2a35';mnx.beginPath();
+    mnx.arc(g.x/1672*196,g.y/941*104,4,0,7);mnx.fill();mnx.stroke()}})}
+ if(now>E.cool){const g=monsterDiMap().find(g=>g.alive&&Math.hypot(E.x-g.x,E.y-g.y)<58);
+  if(g)startBattle(g)}
+ // masuk mulut terowongan = pindah map
+ const pintu=MAPS[E.map].pintu;
+ if(now>E.doorCool&&Math.hypot(E.x-pintu.x,E.y-pintu.y)<pintu.r)pindahMap(pintu);
+}
+
+// ===== layar inventori =====
+const INV_KAT=[['item','inv-tab-item-aktif.png'],['material','inv-tab-material.png'],
+ ['peralatan','inv-tab-peralatan.png'],['aksesori','inv-tab-aksesori.png'],
+ ['quest','inv-tab-kunci-quest.png'],['lainnya','inv-tab-lainnya.png']];
+const INV_FILTER=[['semua','inv-tab-semua.png'],['pemulih','inv-tab-pemulih.png'],
+ ['buff','inv-tab-buff.png'],['bahan','inv-tab-bahan.png'],['spesial','inv-tab-spesial.png']];
+const INV_ITEM=[
+ {id:'ramuan-merah',nama:'Ramuan HP',kat:'Item Pemulih',filter:'pemulih',jumlah:12,img:'inv-slot-ramuan-merah.png',desc:'Memulihkan 50 HP satu karakter.'},
+ {id:'ramuan-biru',nama:'Ramuan MP',kat:'Item Pemulih',filter:'pemulih',jumlah:8,img:'inv-slot-ramuan-biru.png',desc:'Memulihkan 20 MP satu karakter.'},
+ {id:'ramuan-ungu',nama:'Ramuan Ungu',kat:'Buff',filter:'buff',jumlah:3,img:'inv-slot-ramuan-ungu.png',desc:'Meningkatkan serangan jurus pada pertarungan berikutnya.'},
+ {id:'ayam',nama:'Ayam Panggang',kat:'Item Pemulih',filter:'pemulih',jumlah:5,img:'inv-slot-ayam.png',desc:'Memulihkan 30 HP seluruh party.'},
+ {id:'roti',nama:'Roti',kat:'Item Pemulih',filter:'pemulih',jumlah:7,img:'inv-slot-roti.png',desc:'Memulihkan 15 HP satu karakter.'},
+ {id:'kristal-ungu',nama:'Kristal Ungu',kat:'Material',filter:'bahan',jumlah:18,img:'inv-slot-kristal-ungu.png',desc:'Kristal energi anomali dari Hutan Newton.'},
+ {id:'batu',nama:'Batu',kat:'Material',filter:'bahan',jumlah:11,img:'inv-slot-batu.png',desc:'Batu reruntuhan untuk bahan kerajinan.'},
+ {id:'kristal-biru',nama:'Kristal Biru',kat:'Material',filter:'bahan',jumlah:6,img:'inv-slot-kristal-biru.png',desc:'Kristal dingin dari tepi sungai.'},
+ {id:'atom',nama:'Inti Atom',kat:'Spesial',filter:'spesial',jumlah:4,img:'inv-slot-atom.png',desc:'Inti energi untuk jurus Albert.'},
+ {id:'gulungan',nama:'Gulungan Rumus',kat:'Spesial',filter:'spesial',jumlah:2,img:'inv-slot-gulungan.png',desc:'Catatan rumus ilmuwan terdahulu.'},
+ {id:'daun',nama:'Daun Herbal',kat:'Bahan',filter:'bahan',jumlah:14,img:'inv-slot-daun.png',desc:'Daun obat dari semak hutan.'},
+ {id:'bunga',nama:'Bunga Ungu',kat:'Bahan',filter:'bahan',jumlah:9,img:'inv-slot-bunga.png',desc:'Bunga liar Hutan Newton.'},
+ {id:'jamur',nama:'Jamur',kat:'Bahan',filter:'bahan',jumlah:6,img:'inv-slot-jamur.png',desc:'Jamur hutan, bahan ramuan.'},
+ {id:'bulu',nama:'Bulu',kat:'Bahan',filter:'bahan',jumlah:10,img:'inv-slot-bulu.png',desc:'Bulu ringan untuk aksesori.'},
+ {id:'roda-gigi',nama:'Roda Gigi',kat:'Material',filter:'bahan',jumlah:5,img:'inv-slot-roda-gigi.png',desc:'Roda gigi mesin semut robot.'}];
+let invKat='item',invFilter='semua',invPilih=INV_ITEM[0],invQty=1;
+const invEl=document.getElementById('inventori');
+function invSinkron(){INV_ITEM[0].jumlah=12+(E.potBonus||0);
+ INV_ITEM.find(i=>i.id==='kristal-ungu').jumlah=18+(E.kristal||0)}
+function invRender(){invSinkron();
+ document.getElementById('invkategori').innerHTML=INV_KAT.map(([k,img])=>
+  `<button data-k="${k}" class="${k===invKat?'aktif':''}"><img src="assets/${img}" alt=""></button>`).join('');
+ document.getElementById('invfilter').innerHTML=INV_FILTER.map(([k,img])=>
+  `<button data-f="${k}" class="${k===invFilter?'aktif':''}"><img src="assets/${img}" alt=""></button>`).join('');
+ const tampil=INV_ITEM.filter(i=>invFilter==='semua'||i.filter===invFilter);
+ if(!tampil.includes(invPilih))invPilih=tampil[0]||INV_ITEM[0];
+ document.getElementById('invgrid').innerHTML=tampil.map(i=>
+  `<button class="inv-slot ${i===invPilih?'aktif':''}" data-id="${i.id}">
+   <img src="assets/${i.img}" alt=""><em>×${i.jumlah}</em></button>`).join('')
+  +Array.from({length:Math.max(0,15-tampil.length)},()=>
+   `<div class="inv-slot"><img src="assets/inv-slot-kosong-1.png" alt=""></div>`).join('');
+ const p=invPilih;invQty=Math.max(1,Math.min(invQty,Math.max(p.jumlah,1)));
+ document.getElementById('invdetail').innerHTML=
+  `<div class="atas"><img src="assets/${p.img}" alt=""><div><h2>${p.nama}</h2>
+   <span class="kat">${p.kat}</span></div></div><p>${p.desc}</p>
+   <img class="besar" src="assets/${p.img}" alt="">
+   <div class="inv-qty"><button id="invkurang"><img src="assets/inv-tombol-kurang.png" alt=""></button>
+   <div class="angka">${invQty}</div>
+   <button id="invplus"><img src="assets/inv-tombol-plus.png" alt=""></button>
+   <button class="maks" id="invmaks"><img src="assets/inv-tombol-ungu.png" alt=""><span>Maks</span></button></div>
+   <button id="invgunakan"><img src="assets/inv-tombol-emas.png" alt=""><span>✓ Gunakan</span></button>`;
+ const cepat=['ramuan-merah','ramuan-biru','ayam','atom'];
+ document.getElementById('invcepat').innerHTML='<b>» Item Cepat<br>(Quick Use)</b>'
+  +cepat.map((id,i)=>{const it=INV_ITEM.find(x=>x.id===id);
+   return `<div class="slot"><img src="assets/${it.img}" alt=""><em>×${it.jumlah}</em><i>${i+1}</i></div>`}).join('')
+  +'<div class="slot"><img src="assets/inv-slot-tambah.png" alt=""><i>5</i></div>';
+ document.getElementById('invkap').textContent=
+  INV_ITEM.reduce((a,i)=>a+i.jumlah,0)+' / 200';
+ document.querySelectorAll('#invkategori button').forEach(b=>b.onclick=()=>{
+  invKat=b.dataset.k;
+  if(invKat==='material')invFilter='bahan';else if(invKat==='item')invFilter='semua';
+  else toast('Kategori '+invKat+' — belum ada isinya di stage ini');invRender()});
+ document.querySelectorAll('#invfilter button').forEach(b=>b.onclick=()=>{
+  invFilter=b.dataset.f;invRender()});
+ document.querySelectorAll('#invgrid .inv-slot[data-id]').forEach(b=>b.onclick=()=>{
+  invPilih=INV_ITEM.find(i=>i.id===b.dataset.id);invQty=1;invRender()});
+ document.getElementById('invkurang').onclick=()=>{invQty=Math.max(1,invQty-1);invRender()};
+ document.getElementById('invplus').onclick=()=>{invQty=Math.min(p.jumlah,invQty+1);invRender()};
+ document.getElementById('invmaks').onclick=()=>{invQty=Math.max(p.jumlah,1);invRender()};
+ document.getElementById('invgunakan').onclick=invGunakan}
+function invGunakan(){const p=invPilih;
+ if(p.jumlah<=0){toast(p.nama+' habis');return}
+ const pakai=Math.min(invQty,p.jumlah);
+ if(p.id==='ramuan-merah'||p.id==='roti'||p.id==='ayam'){
+  const h=S.heroes.reduce((a,b)=>a.hp/a.maxhp<b.hp/b.maxhp?a:b);
+  const heal=p.id==='ramuan-merah'?50:p.id==='ayam'?30:15;
+  if(p.id==='ayam')S.heroes.forEach(x=>x.hp=Math.min(x.maxhp,x.hp+heal*pakai));
+  else h.hp=Math.min(h.maxhp,h.hp+heal*pakai);
+  toast(p.nama+' dipakai ×'+pakai+' — HP party pulih')}
+ else if(p.id==='ramuan-biru'){S.heroes.forEach(x=>x.mp=Math.min(x.maxmp,x.mp+20*pakai));
+  toast('Ramuan MP dipakai ×'+pakai+' — MP squad pulih')}
+ else if(p.id==='ramuan-ungu'){E.jurusBuff=true;
+  toast('Ramuan Ungu aktif! Damage jurus +25% pada pertarungan berikutnya')}
+ else{toast(p.nama+' disimpan untuk nanti');return}
+ if(p.id==='ramuan-merah')E.potBonus=Math.max(0,(E.potBonus||0)-pakai);
+ p.jumlah-=pakai;if(p.id==='ramuan-merah')p.jumlah=12+(E.potBonus||0);
+ exUi();invRender()}
+document.getElementById('btntas').onclick=()=>{invRender();invEl.classList.add('buka')};
+document.getElementById('invtutup').onclick=()=>invEl.classList.remove('buka');
+
+// ===== layar Pemilihan Squad (aset dinamis lembar Balkhi) =====
+const squadEl=document.getElementById('squad');
+const SQ_TABS=[['semua','squad-tab-semua.png'],['ilmuwan','squad-tab-ilmuwan.png'],
+ ['matematikawan','squad-tab-matematikawan.png'],['fisikawan','squad-tab-fisikawan.png']];
+const SQ_STATS=[['hp','HP',140],['mp','MP',130],['atk','ATK',110],['def','DEF',100],['int','INT',130],['spd','SPD',110]];
+let sqCat='semua',sqPage=0,sqDraft=['albert','isaac','galileo'],sqFocus='albert';
+function openSquad(){
+ if(E.mode!=='explore')return;
+ invEl.classList.remove('buka');
+ sqDraft=S.squadIds.slice();
+ sqFocus=sqDraft[0]||'albert';
+ sqCat='semua';sqPage=0;
+ renderSquad();squadEl.classList.add('buka')}
+function closeSquad(){squadEl.classList.remove('buka')}
+function toggleSquadHero(id){
+ const def=ROSTER_BY_ID[id];if(!def)return;
+ sqFocus=id;
+ if(!def.playable){toast(def.full+' — segera hadir pada pembaruan berikutnya');renderSquad();return}
+ const idx=sqDraft.indexOf(id);
+ if(idx>=0){sqDraft.splice(idx,1)}
+ else if(sqDraft.length<3){sqDraft.push(id)}
+ else{toast('Squad penuh (3/3) — lepas 1 slot dulu (ketuk ×)');}
+ renderSquad()}
+function renderSquad(){
+ document.getElementById('sqtabs').innerHTML=SQ_TABS.map(([k,img])=>
+  `<button data-c="${k}" class="${k===sqCat?'aktif':''}"><img src="assets/${img}" alt="${k}"></button>`).join('');
+ const list=ROSTER.filter(r=>sqCat==='semua'||r.cats.includes(sqCat));
+ const pages=Math.max(1,Math.ceil(list.length/9));
+ sqPage=Math.max(0,Math.min(sqPage,pages-1));
+ const slice=list.slice(sqPage*9,sqPage*9+9);
+ document.getElementById('sqgrid').innerHTML=slice.map(r=>{
+  const inSq=sqDraft.includes(r.id),foc=sqFocus===r.id;
+  return `<button class="sq-card ${inSq?'pilih':''} ${foc?'fokus':''} ${r.playable?'':'kunci'}" data-id="${r.id}">
+   <img class="pot" src="${r.card}" alt="${r.name}">
+   ${inSq?'<img class="bcheck" src="assets/squad-badge-check.png" alt="">':''}
+   ${r.playable?'':'<img class="block" src="assets/squad-badge-kunci.png" alt=""><span class="segera">Segera</span>'}
+  </button>`}).join('');
+ document.getElementById('sqprev').disabled=sqPage<=0;
+ document.getElementById('sqnext').disabled=sqPage>=pages-1;
+ document.getElementById('sqdots').innerHTML=Array.from({length:pages},(_,i)=>
+  `<i class="${i===sqPage?'aktif':''}"></i>`).join('');
+ // panggung tengah: 3 podium + sprite pixel pahlawan terpilih
+ const podEl=document.getElementById('sqpodiums');
+ podEl.innerHTML=[0,1,2].map(i=>{
+  const id=sqDraft[i],def=id?ROSTER_BY_ID[id]:null;
+  return `<div class="sq-hero-slot ${def?'':'kosong'}">
+   ${def?`<canvas class="spr" width="64" height="80" data-pix="${def.pixel}"></canvas>`:''}
+   <img class="pod" src="assets/squad-podium.png" alt="">
+   <span class="nm">${def?def.name:'Kosong'}</span>
+  </div>`}).join('');
+ podEl.querySelectorAll('canvas[data-pix]').forEach(c=>{
+  const im=pix[c.dataset.pix];if(!im)return;
+  const cx=c.getContext('2d');cx.imageSmoothingEnabled=false;
+  const cw=im.width/4;cx.drawImage(im,0,0,cw,80,Math.floor((64-cw)/2),0,cw,80)});
+ // ringkasan stat squad dinamis
+ const defs=sqDraft.map(id=>ROSTER_BY_ID[id]);
+ const sumHp=defs.reduce((a,r)=>a+r.hp,0);
+ const avgAtk=defs.length?Math.round(defs.reduce((a,r)=>a+r.atk,0)/defs.length):0;
+ const avgInt=defs.length?Math.round(defs.reduce((a,r)=>a+r.int,0)/defs.length):0;
+ const avgSpd=defs.length?Math.round(defs.reduce((a,r)=>a+r.spd,0)/defs.length):0;
+ document.getElementById('sqsummary').innerHTML=
+  `<span>HP <b>${sumHp}</b></span><span>ATK <b>${avgAtk}</b></span><span>INT <b>${avgInt}</b></span><span>SPD <b>${avgSpd}</b></span>`;
+ // panel Squad Aktif (x/3)
+ document.getElementById('sqacttitle').textContent='Squad Aktif ('+sqDraft.length+'/3)';
+ document.getElementById('sqactiverow').innerHTML=[0,1,2].map(i=>{
+  const id=sqDraft[i],def=id?ROSTER_BY_ID[id]:null;
+  if(!def)return `<div class="sq-aslot"><img class="card" src="assets/squad-slot-kosong.png" alt="Kosong"></div>`;
+  return `<div class="sq-aslot"><img class="card" src="${def.card}" alt="${def.name}" data-focus="${id}">
+   <button class="rm" data-rm="${id}" title="Lepas ${def.name}">×</button></div>`}).join('');
+ // panel detail kanan (6 stat HP MP ATK DEF INT SPD dengan ikon & bar lembar Balkhi)
+ const f=ROSTER_BY_ID[sqFocus]||ROSTER[0];
+ const inSq=sqDraft.includes(f.id);
+ document.getElementById('sqdetail').innerHTML=`
+  <h2>${f.full}</h2>
+  <div class="sq-meta"><span class="sq-role">${f.role}</span>
+   <span class="sq-status ${f.playable?'':'kunci'}">${f.playable?(inSq?'✓ Di Squad':'Siap Dipilih'):'🔒 Segera'}</span></div>
+  <p class="sq-bio">${f.bio}</p>
+  <div class="sq-stats">${SQ_STATS.map(([k,lbl,mx])=>{
+   const val=f[k],pct=Math.min(100,Math.round(val/mx*100));
+   return `<div class="sq-stat">
+    <img class="ico" src="assets/squad-ikon-${k}.png" alt="${lbl}">
+    <b>${lbl}</b>
+    <div class="trk"><div class="fil" style="width:${pct}%;background-image:url(assets/squad-bar-${k}.png)"></div></div>
+    <em>${val}</em></div>`}).join('')}</div>
+  <div class="sq-skill"><b>Jurus: ${f.jurus}</b>${f.playable?' ('+f.mpCost+' MP)':''}
+   <span>${f.jurusDesc}</span></div>
+  <button class="sq-pickbtn ${inSq?'lepas':''}" id="sqpickbtn" ${f.playable?'':'disabled'}>
+   ${!f.playable?'🔒 Segera Hadir':inSq?'× Lepas dari Squad':(sqDraft.length<3?'+ Pilih ke Squad':'Squad Penuh (3/3)')}
+  </button>`;
+ document.getElementById('sqmulai').disabled=sqDraft.length!==3;
+ // event bindings
+ document.querySelectorAll('#sqtabs button').forEach(b=>b.onclick=()=>{sqCat=b.dataset.c;sqPage=0;renderSquad()});
+ document.querySelectorAll('#sqgrid button[data-id]').forEach(b=>b.onclick=()=>toggleSquadHero(b.dataset.id));
+ document.querySelectorAll('#sqactiverow button[data-rm]').forEach(b=>b.onclick=e=>{
+  e.stopPropagation();const idx=sqDraft.indexOf(b.dataset.rm);if(idx>=0)sqDraft.splice(idx,1);renderSquad()});
+ document.querySelectorAll('#sqactiverow img[data-focus]').forEach(im=>im.onclick=()=>{sqFocus=im.dataset.focus;renderSquad()});
+ const pb=document.getElementById('sqpickbtn');if(pb)pb.onclick=()=>toggleSquadHero(f.id)}
+document.getElementById('sqprev').onclick=()=>{sqPage=Math.max(0,sqPage-1);renderSquad()};
+document.getElementById('sqnext').onclick=()=>{sqPage++;renderSquad()};
+document.getElementById('sqkembali').onclick=()=>{closeSquad();if(squadAwal)showTitle()};
+document.getElementById('sqmulai').onclick=()=>{
+ if(sqDraft.length!==3){toast('Pilih tepat 3 karakter terlebih dahulu');return}
+ applySquad(sqDraft,false);
+ if(dariJudul){dariJudul=false;closeSquad();refreshTitle();return}
+ E.hist=[0,52,104].map(d=>({x:E.x-d,y:E.y,dir:E.dir}));
+ closeSquad();
+ if(squadAwal){squadAwal=false;S.started=true;enterExplore();
+  document.getElementById('missiontext').textContent='Chapter 1 — Cari Pecahan Prisma pertama di Hutan Newton. Ikuti jalur tanah dan waspadai monster!'}
+ saveGame();
+ toast('Squad aktif: '+S.heroes.map(h=>h.name).join(', ')+' — siap bertualang!')};
+document.getElementById('btntim').onclick=openSquad;
+document.getElementById('partyhud').onclick=openSquad;
+
+requestAnimationFrame(drawExplore);
+
+document.addEventListener('fullscreenchange',resize);
+ui();
+</script></body></html>
