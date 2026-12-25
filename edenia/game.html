@@ -577,7 +577,7 @@ display:flex;align-items:center;justify-content:space-between;pointer-events:non
 <div class="load-sub">Arsip Para Ilmuwan · selamatkan Kristal Pengetahuan</div>
 <div class="loadbar"><div id="loadfill"></div></div>
 <div class="load-meta"><span id="loadpct">0%</span><span id="loadcount">0 aset</span></div>
-<div id="loadstatus">Mengunduh aset arena dan karakter…</div>
+<div id="loadstatus">Memuat aset arena dan karakter…</div>
 <button id="mulai" disabled>MEMUAT…</button>
 </div></div><div id="rotate">Putar HP ke landscape untuk bertarung.</div></div>
 <script>
@@ -595,7 +595,9 @@ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 const tex={};
 // unduh aset dengan progres byte asli (fetch streaming), lalu jadikan tekstur WebGL
 async function load(name,src,onBytes){
- const r=await fetch(src);if(!r.ok)throw new Error(src+' HTTP '+r.status);
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
+ let r;try{r=await fetch(src,{signal:ctl.signal})}finally{clearTimeout(tm)}
+ if(!r.ok)throw new Error(src+' HTTP '+r.status);
  let blob;
  if(r.body&&r.body.getReader){const reader=r.body.getReader(),chunks=[];
   while(true){const{done,value}=await reader.read();if(done)break;chunks.push(value);if(onBytes)onBytes(value.length)}
@@ -1109,25 +1111,38 @@ function updateLoad(){
                     :Math.floor(asetSelesai/totalAset*100);
  loadFill.style.width=pct+'%';loadPct.textContent=pct+'%';
  loadCount.textContent=asetSelesai+'/'+totalAset+' aset'}
-async function fetchRetry(url,tries=3){let err;for(let i=0;i<tries;i++){try{const r=await fetch(url);if(r.ok)return r;err=new Error(url+' HTTP '+r.status)}catch(e){err=e}await new Promise(r=>setTimeout(r,600*(i+1)))}throw err}
+async function fetchRetry(url,tries=3){let err;for(let i=0;i<tries;i++){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
+  try{const r=await fetch(url,{signal:ctl.signal});if(r.ok)return r;err=new Error(url+' HTTP '+r.status)}
+  catch(e){err=e}finally{clearTimeout(tm)}
+  await new Promise(r=>setTimeout(r,600*(i+1)))}throw err}
 async function loadAll(){
- // ukuran total dulu (HEAD) supaya persen byte akurat; bila gagal, persen dari jumlah aset
- await Promise.all([...Object.values(files),...hudFiles,...pixelFiles].map(async f=>{
-  try{const r=await fetch(A+f,{method:'HEAD'});const n=+r.headers.get('content-length');
-   if(r.ok&&n>0){byteTotal+=n;byteDiketahui++}}catch(e){}}));
- updateLoad();
- await Promise.all([...Object.entries(files).map(async([k,v])=>{
-   await load(k,A+v,n=>{byteSelesai+=n;updateLoad()});
-   asetSelesai++;updateLoad()}),
-  ...hudFiles.map(async f=>{
-   const r=await fetchRetry(A+f);
-   const blob=await r.blob();byteSelesai+=blob.size;asetSelesai++;updateLoad()}),
-  ...pixelFiles.map(async f=>{
-   const r=await fetchRetry(A+f);
-   const blob=await r.blob();byteSelesai+=blob.size;
-   const url=URL.createObjectURL(blob);
-   await new Promise((res,rej)=>{const im=new Image();im.onload=()=>{pix[f]=im;res()};im.onerror=rej;im.src=url});
-   asetSelesai++;updateLoad()})])}
+ // JANGAN pakai HEAD: server lokal Capacitor (APK) mengembalikan body untuk HEAD
+ // sehingga fetch menggantung dan loading stuck 0%. Aset dibundel lokal di APK,
+ // jadi langsung GET dengan antrean terbatas + timeout per aset.
+ loadStatus.textContent='Memuat aset arena dan karakter…';updateLoad();
+ const tugas=[
+  ...Object.entries(files).map(([k,v])=>({wajib:true,run:async()=>{
+    await load(k,A+v,n=>{byteSelesai+=n});}})),
+  ...hudFiles.map(f=>({wajib:false,run:async()=>{
+    const r=await fetchRetry(A+f);const blob=await r.blob();byteSelesai+=blob.size;}})),
+  ...pixelFiles.map(f=>({wajib:false,run:async()=>{
+    const r=await fetchRetry(A+f);const blob=await r.blob();byteSelesai+=blob.size;
+    const url=URL.createObjectURL(blob);
+    try{await new Promise((res,rej)=>{const im=new Image();
+      const tm=setTimeout(()=>rej(new Error('timeout gambar '+f)),20000);
+      im.onload=()=>{clearTimeout(tm);pix[f]=im;res()};
+      im.onerror=e=>{clearTimeout(tm);rej(e)};im.src=url})}
+    finally{URL.revokeObjectURL(url)}}}))];
+ let idx=0,gagalWajib=null;
+ async function pekerja(){
+  while(idx<tugas.length&&!gagalWajib){
+   const t=tugas[idx++];
+   try{await t.run()}
+   catch(e){if(t.wajib){gagalWajib=e;break}console.warn('aset dilewati',e)}
+   asetSelesai++;updateLoad()}}
+ await Promise.all(Array.from({length:8},pekerja));
+ if(gagalWajib)throw gagalWajib}
 loadAll().then(()=>{requestAnimationFrame(draw);
   loadFill.style.width='100%';loadPct.textContent='100%';
   loadStatus.textContent='Semua aset siap — membuka menu utama…';
