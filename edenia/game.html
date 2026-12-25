@@ -398,7 +398,7 @@ display:flex;align-items:center;justify-content:space-between;pointer-events:non
 .menu-isi .baris span{display:block;font-size:12.5px;color:#e9dcff}
 .menu-isi .petaimg{width:100%;border-radius:12px;border:2px solid #e8b558;margin-bottom:8px}
 @media(orientation:portrait){#rotate{display:grid}}
-</style></head><body><div id="wrap"><div id="stage" class="explore">
+</style></head><body><div id="wrap"><div id="stage">
 <canvas id="gl"></canvas>
 
 <div id="explore">
@@ -469,7 +469,7 @@ display:flex;align-items:center;justify-content:space-between;pointer-events:non
  </div>
 </div>
 
-<div id="title">
+<div id="title" class="buka">
  <img class="bg" src="assets/title-bg-edenia2.jpg" alt="">
  <div class="shade"></div><div id="titlesparks"></div>
  <img class="title-hero" src="assets/menu-hero3.png" alt="Nara Aksara dan para ilmuwan">
@@ -1109,6 +1109,7 @@ function updateLoad(){
                     :Math.floor(asetSelesai/totalAset*100);
  loadFill.style.width=pct+'%';loadPct.textContent=pct+'%';
  loadCount.textContent=asetSelesai+'/'+totalAset+' aset'}
+async function fetchRetry(url,tries=3){let err;for(let i=0;i<tries;i++){try{const r=await fetch(url);if(r.ok)return r;err=new Error(url+' HTTP '+r.status)}catch(e){err=e}await new Promise(r=>setTimeout(r,600*(i+1)))}throw err}
 async function loadAll(){
  // ukuran total dulu (HEAD) supaya persen byte akurat; bila gagal, persen dari jumlah aset
  await Promise.all([...Object.values(files),...hudFiles,...pixelFiles].map(async f=>{
@@ -1119,18 +1120,20 @@ async function loadAll(){
    await load(k,A+v,n=>{byteSelesai+=n;updateLoad()});
    asetSelesai++;updateLoad()}),
   ...hudFiles.map(async f=>{
-   const r=await fetch(A+f);if(!r.ok)throw new Error(f+' HTTP '+r.status);
+   const r=await fetchRetry(A+f);
    const blob=await r.blob();byteSelesai+=blob.size;asetSelesai++;updateLoad()}),
   ...pixelFiles.map(async f=>{
-   const r=await fetch(A+f);if(!r.ok)throw new Error(f+' HTTP '+r.status);
+   const r=await fetchRetry(A+f);
    const blob=await r.blob();byteSelesai+=blob.size;
    const url=URL.createObjectURL(blob);
    await new Promise((res,rej)=>{const im=new Image();im.onload=()=>{pix[f]=im;res()};im.onerror=rej;im.src=url});
    asetSelesai++;updateLoad()})])}
 loadAll().then(()=>{requestAnimationFrame(draw);
   loadFill.style.width='100%';loadPct.textContent='100%';
-  loadStatus.textContent='Semua aset siap — ketuk Mulai untuk masuk layar judul.';
-  mulaiBtn.disabled=false;mulaiBtn.textContent='MULAI';mulaiBtn.classList.add('aktif')})
+  loadStatus.textContent='Semua aset siap — membuka menu utama…';
+  mulaiBtn.disabled=false;mulaiBtn.textContent='MULAI';mulaiBtn.classList.add('aktif');
+  setTimeout(()=>{if(!S.started){loadingEl.classList.add('sembunyi');
+   setTimeout(()=>loadingEl.remove(),450);showTitle();resize()}},350)})
  .catch(e=>{muatGagal=true;
   loadStatus.textContent='Aset gagal dimuat — periksa koneksi lalu coba lagi.';
   mulaiBtn.disabled=false;mulaiBtn.textContent='COBA LAGI';
@@ -1191,7 +1194,7 @@ function enterExplore(result){
  if(result==='win'&&m){m.alive=false;S.heroes.forEach(h=>{h.hp=Math.min(h.maxhp,h.hp+30);h.mp=h.maxmp})}
  if(result==='lose')S.heroes.forEach(h=>{h.hp=h.maxhp;h.mp=h.maxmp});
  if((result==='flee'||result==='lose')&&m){E.x=m.x-120;E.y=m.y+26;E.cool=performance.now()+3500}
- S.result=null;S.over=false;S.busy=true;E.mode='explore';E.hist=[0,52,104,156,208].map(d=>({x:E.x-d,y:E.y,dir:E.dir}));
+ S.result=null;S.over=false;S.busy=true;S.started=true;E.mode='explore';E.hist=[0,52,104,156,208].map(d=>({x:E.x-d,y:E.y,dir:E.dir}));
  stage.classList.add('explore');end.style.display='none';exUi();ui();
  if(result)toast(result==='win'?'Kembali ke '+MAPS[E.map].nama+' — '+(m?m.nama:'monster')+' dikalahkan!':'Kembali ke '+MAPS[E.map].nama)}
 function startBattle(m){if(E.mode!=='explore'||!m||!m.alive)return;E.mode='battle';E.active=m;
@@ -1369,7 +1372,7 @@ function refreshTitle(){
  if(pengaturan.partikel)for(let i=0;i<26;i++){const sp=document.createElement('i');sp.className='spark';
   sp.style.left=(4+Math.random()*92)+'%';sp.style.bottom=(8+Math.random()*45)+'%';
   sp.style.animationDuration=(3.5+Math.random()*4)+'s';sp.style.animationDelay=(-Math.random()*5)+'s';box.appendChild(sp)}}
-function showTitle(){prologEl.classList.remove('buka');closeSquad();refreshTitle();titleEl.classList.add('buka')}
+function showTitle(){S.started=false;stage.classList.remove('explore');prologEl.classList.remove('buka');closeSquad();refreshTitle();titleEl.classList.add('buka')}
 function resetPermainanBaru(){
  kesulitan=kesulitan||'Normal';profil={level:1,exp:0,koin:500,permata:20,energi:120,energiMaks:120};S.pot=3;E.map='hutan';E.x=715;E.y=600;E.dir=2;E.kristal=0;E.potBonus=0;E.jurusBuff=false;
  E.monsters.forEach(m=>m.alive=true);E.hist=[{x:715,y:600,dir:2},{x:683,y:592,dir:2},{x:652,y:580,dir:2}];
